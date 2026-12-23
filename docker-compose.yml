@@ -1,0 +1,67 @@
+x-backend: &backend
+  build: ./backend
+  environment: &settings
+    DATABASE_URL: postgresql+psycopg://krik:${POSTGRES_PASSWORD:?Set a random hexadecimal password in .env}@postgres:5432/krik
+    REDIS_URL: redis://redis:6379/0
+    BALL_INTERVAL_SECONDS: ${BALL_INTERVAL_SECONDS:-2.5}
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: krik
+      POSTGRES_DB: krik
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a random hexadecimal password in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "krik", "-d", "krik"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  migrate:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *settings
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    command: ["sh", "-ec", "alembic upgrade head && python -m app.store"]
+  simulator:
+    <<: *backend
+    command: ["python", "-m", "app.simulator"]
+  api:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+  proxy:
+    image: nginx:alpine
+    volumes:
+      - ./infrastructure/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on: [api, frontend]
+    restart: unless-stopped
+volumes:
+  pgdata:

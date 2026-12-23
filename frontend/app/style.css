@@ -1,0 +1,11 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #090e15; color: #f1f5f9; font: 1rem system-ui,sans-serif }
+main { width: min(100% - 2rem, 42rem); margin: auto }
+header { display:flex; justify-content:space-between; align-items:center; padding: 1.5rem 0 }
+strong { font-size: 1.45rem; letter-spacing: -.05em }
+em,small { color:#22c77a }
+span { color:#a6b5c3 }
+section { margin-top: 12vh; padding: clamp(1.3rem,5vw,3rem); border-radius: 1.25rem; background:#121c26; border:1px solid #233542 }
+small { font-weight: 700; letter-spacing: .12em; font-size:.72rem }
+h1 { font-size: clamp(1.7rem,6vw,3rem); letter-spacing:-.05em; margin:.4em 0 }
+p { color:#ced9e4; margin-bottom:0 }
