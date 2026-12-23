@@ -43,7 +43,15 @@ async def approve(provider, text):
         raise Rejected()
     if provider is None:
         raise Unavailable()
-    decision = await provider.generate("moderation", PROMPT, {"text":text}, Verdict)
+    try:
+        decision = await provider.generate("moderation", PROMPT, {"text":text}, Verdict)
+    except Unavailable:
+        # Only retry provider failure, never a legitimate denial or uncertain verdict.
+        backup = getattr(provider, "fallback", None)
+        if backup is None:
+            raise
+        provider = backup
+        decision = await provider.generate("moderation", PROMPT, {"text":text}, Verdict)
     if decision.category == "uncertain" or (decision.category == "safe") != decision.allowed:
         raise Unavailable()
     if not decision.allowed:

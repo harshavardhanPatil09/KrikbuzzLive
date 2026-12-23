@@ -56,6 +56,53 @@ class Moderation(unittest.IsolatedAsyncioTestCase):
             await approve(provider,"again")
         await provider.close()
 
+    async def test_gemini_timeout_groq_fallback(self):
+        calls = []
+        async def delayed(req):
+            await asyncio.sleep(.2)
+        def backup(req):
+            calls.append(req.url.host)
+            return response(json.dumps(dict(allowed=True, category="safe", reason="Banter")))
+        primary = service(delayed, "gemini", timeout=.01)
+        primary.fallback = service(backup)
+        try:
+            self.assertEqual(await approve(primary, "Kya shot!"), ("groq", "test"))
+            self.assertEqual(calls, ["api.groq.com"])
+        finally:
+            await primary.close()
+        self.assertTrue(primary.fallback.client.is_closed)
+
+    async def test_fallback_reject_and_both_fail(self):
+        async def delayed(req):
+            await asyncio.sleep(.2)
+        for result, expected in [
+            (json.dumps(dict(allowed=False, category="harassment", reason="Abuse")), Rejected),
+            ("invalid", Unavailable),
+        ]:
+            primary = service(delayed, "gemini", timeout=.01)
+            primary.fallback = service(lambda req: response(result))
+            try:
+                with self.assertRaises(expected):
+                    await approve(primary, "test content")
+            finally:
+                await primary.close()
+
+    async def test_primary_denial_never_falls_back(self):
+        for allowed, category, expected in [(False, "harassment", Rejected),
+                                             (False, "uncertain", Unavailable)]:
+            def handle(req):
+                part = {"text": json.dumps(dict(allowed=allowed, category=category, reason="test"))}
+                return httpx.Response(200, json={"candidates":[{"finishReason":"STOP","content":{"parts":[part]}}]})
+            primary = service(handle, "gemini")
+            def backup(req):
+                self.fail("Backup must not override a primary verdict")
+            primary.fallback = service(backup)
+            try:
+                with self.assertRaises(expected):
+                    await approve(primary, "test content")
+            finally:
+                await primary.close()
+
     async def test_timeout_and_redaction(self):
         async def delayed(req):
             await asyncio.sleep(.2)

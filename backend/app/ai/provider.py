@@ -40,7 +40,19 @@ def configured():
         return None
     if options.provider == "gemini" and not re.fullmatch(r"[A-Za-z0-9_.-]+", options.model):
         return None
-    return Provider(options)
+    primary = Provider(options)
+    if options.provider == "gemini" and os.getenv("GROQ_PROVIDER", "").lower() == "groq":
+        try:
+            backup = Settings(provider="groq", model=os.getenv("GROQ_MODEL", ""),
+                              key=os.getenv("GROQ_API_KEY", "").strip(),
+                              timeout=os.getenv("GROQ_TIMEOUT_SECONDS", "8"),
+                              concurrency=options.concurrency,
+                              rpm=os.getenv("GROQ_REQUESTS_PER_MINUTE", "30"))
+        except ValidationError:
+            return primary
+        if backup.key.get_secret_value():
+            primary.fallback = Provider(backup)
+    return primary
 
 
 def unique_fields(pairs):
@@ -53,13 +65,18 @@ def unique_fields(pairs):
 class Provider:
     def __init__(self, settings: Settings, transport=None):
         self.settings = settings
+        self.fallback = None
         self.slots = asyncio.Semaphore(settings.concurrency)
         self.calls = defaultdict(deque)
         self.client = httpx.AsyncClient(timeout=settings.timeout, transport=transport,
                                         trust_env=False, follow_redirects=False)
 
     async def close(self):
-        await self.client.aclose()
+        try:
+            await self.client.aclose()
+        finally:
+            if self.fallback is not None:
+                await self.fallback.close()
 
     def reserve(self, feature):
         now = time.monotonic()
@@ -93,6 +110,9 @@ class Provider:
             body = {"model":s.model, "temperature":0, "max_tokens":192,
                     "response_format":{"type":"json_object"},
                     "messages":[{"role":"system","content":system},{"role":"user","content":content}]}
+            if s.model.startswith("openai/gpt-oss-"):
+                body.pop("max_tokens")
+                body.update(max_completion_tokens=1024, reasoning_effort="low")
         elif s.provider == "gemini":
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{s.model}:generateContent"
             headers = {"x-goog-api-key":key}
