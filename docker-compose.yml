@@ -54,6 +54,12 @@ services:
     environment:
       <<: *settings
       JWT_SECRET: ${JWT_SECRET:?Set an independent random JWT_SECRET in .env}
+      LLM_PROVIDER: ${LLM_PROVIDER:-groq}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_CONCURRENCY: ${LLM_CONCURRENCY:-4}
+      LLM_REQUESTS_PER_MINUTE: ${LLM_REQUESTS_PER_MINUTE:-60}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-6}
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -1,6 +1,14 @@
-# Krikbuzz Live | Phase 3
+# Krikbuzz Live | Phase 4
 
 The public T20 scoreboard is available at / and /matches/demo. It shows a simulated match, the most recent deliveries and connection state. It uses committed score snapshots, native WebSockets and an ordered replay cursor. See [Phase 1 evidence](docs/11_PHASE1.md) and [Phase 2 verification](docs/12_PHASE2.md).
+
+## Phase 4 moderated fan chat
+
+Guests can read chat. Sign in to post at /matches/demo. The API requires Redis and a working moderation provider for posting. Abuse returns 422. Unavailable moderation or quota storage returns 503 and leaves the message unpublished.
+
+Set LLM_PROVIDER (groq or gemini), LLM_MODEL and LLM_API_KEY in the ignored .env file. Use a model that supports JSON responses. Keep keys server-side. Defaults are a 6-second timeout, 4 concurrent calls and 60 requests per minute per feature per API process. Adjust these to your provider limits. Rebuild with docker compose up -d --build to apply settings and migration 003.
+
+Run ./infrastructure/verify-phase4.ps1 for Docker and Redis checks. Add -LiveProvider to include two synthetic requests to the configured provider. See [Phase 4 verification](docs/14_PHASE4.md) for local results and pending checks.
 
 ## Phase 3 accounts and predictions
 
@@ -66,4 +74,4 @@ The integration runner creates a uniquely named temporary database on the local 
 - BALL_INTERVAL_SECONDS defaults to 2.5 and must be positive and below 3. Use the default for testing. The simulator holds a session advisory lock, locks the demo row per transaction, and uses monotonic scheduling. Compose restarts the worker if its session fails.
 - ADMIN_EMAIL and ADMIN_PASSWORD are optional together. Supply at least 12 password characters for initial admin seeding. Existing credentials are never replaced. Fans can register through the match page.
 - The migration job runs `alembic upgrade head` and `python -m app.store` from backend. The worker runs `python -m app.simulator`. The API runs `uvicorn app.main:app --host 0.0.0.0 --port 8000` inside its container.
-- Each delivery saves a fallback line, pending outbox event and commentary job. No provider keys are needed yet. The publisher handles the outbox. AI jobs accumulate until the commentary worker is implemented. Stop the stack when unused.
+- Each delivery saves a fallback line, pending outbox event and commentary job. Scoring works without provider keys. The publisher handles the outbox. AI jobs accumulate until the commentary worker is implemented. Stop the stack when unused.

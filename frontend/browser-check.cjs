@@ -53,6 +53,42 @@ async function check(){
         await page.getByText(/Your pick is 6-10/).waitFor();
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       }
+      if(process.env.KRIK_CHAT_TEST){
+        const uuid=require("node:crypto").randomUUID;
+        await page.getByRole("button",{name:"Sign up"}).click();
+        await page.getByLabel("Display name").fill("Viewer "+width);
+        await page.getByLabel("Email").fill(uuid()+"@example.org");
+        await page.getByLabel("Password").fill(uuid());
+        await page.getByRole("button",{name:"Create account"}).click();
+        const chat=page.getByRole("region",{name:"Fan chat"});
+        const input=chat.getByLabel("Chat message");
+        const send=chat.getByRole("button",{name:"Send",exact:true});
+        const fixture="What a shot! 🏏 "+width;
+        async function submit(text){
+          await input.fill(text);
+          await send.click();
+        }
+        await submit(fixture);
+        await chat.getByText(fixture,{exact:true}).waitFor();
+        await submit("blocked fixture");
+        await chat.getByText(/Message rejected/).waitFor();
+        await submit("unavailable");
+        await chat.getByText(/Delivery unconfirmed/).waitFor();
+        await submit("<strong>Go team "+width+"</strong>");
+        await chat.getByText("<strong>Go team "+width+"</strong>",{exact:true}).waitFor();
+        assert.equal(await chat.locator(".bubble strong").count(),0);
+        await submit("Nice bowling!");
+        await chat.getByText("Sent",{exact:true}).waitFor();
+        await submit("attempt six");
+        await chat.getByRole("button",{name:/Wait/}).waitFor();
+        await chat.scrollIntoViewIfNeeded();
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+        await page.screenshot({path:".next/chat"+width+".png"});
+        await page.reload();
+        await chat.getByText(fixture,{exact:true}).waitFor();
+        assert.equal(await chat.getByText("blocked fixture",{exact:true}).count(),0);
+        console.log("Chat send, 422, 503, 429, escaping and history passed",width);
+      }
       await page.screenshot({path:'.next/live'+width+'.png'});
       await page.close();
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import {ChatMessage,mergeMessages} from "./chat";
 import Fans, {Rank, WindowInfo} from "./fans";
 import {useEffect, useState} from "react";
 
@@ -11,6 +12,7 @@ type Ball = Frame & {seq:number; type:"ball"; over:number; ballInOver:number; ba
 type Match = Frame & {lastSeq:number; teams:{name:string}[]; recentBalls:Ball[]};
 
 function useMatch() {
+  const [chat,setChat]=useState<ChatMessage[]>([]);
   const [update,setUpdate]=useState<{gameNumber:number;leaderboard:Rank[]}>();
   const [match,setMatch] = useState<Match>();
   const [status,setStatus] = useState("Connecting");
@@ -49,6 +51,7 @@ function useMatch() {
           arm();
           const e=JSON.parse(data);
           if(e.type==="error"){cursor=undefined;socket.close();return}
+          if(e.type==="chat"){setChat(prev=>mergeMessages(prev,[e.message]).slice(-100));return}
           if(e.type==="leaderboard"){setUpdate(e);return}
           if(e.type==="heartbeat"){
             if(e.lastSeq!==cursor){socket.close();return}
@@ -71,7 +74,7 @@ function useMatch() {
     return ()=>{closed=true;controller.abort();clearTimeout(timer);clearTimeout(watchdog);ws?.close();
       window.removeEventListener("offline",offline);window.removeEventListener("online",online)};
   },[]);
-  return {match,status,update};
+  return {match,status,update,chat};
 }
 
 function token(b:Ball){
@@ -82,7 +85,7 @@ function chip(b:Ball){
 }
 
 export default function Home(){
-  const {match:m,status,update}=useMatch();
+  const {match:m,status,update,chat}=useMatch();
   const [now,setNow]=useState(Date.now);
   useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return ()=>clearInterval(t)},[]);
   const balls=m?.recentBalls.filter(b=>b.gameNumber===m.gameNumber && b.innings===m.innings)??[];
@@ -112,7 +115,7 @@ export default function Home(){
           <div>{balls.slice(-6).map(b=><span key={b.seq}>{chip(b)}</span>)}</div>
         </div>
       </section>
-      <Fans game={m.gameNumber} target={m.predictionWindow} live={state==="Live"} update={update}/>
+      <Fans game={m.gameNumber} target={m.predictionWindow} live={state==="Live"} update={update} chat={chat}/>
       </div>
       <article>
         <div className="title"><h2>Ball by ball</h2><small>Latest first</small></div>

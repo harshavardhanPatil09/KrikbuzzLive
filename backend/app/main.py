@@ -8,6 +8,7 @@ from app.config import database, redis_url
 from app.reads import router
 from app.realtime import lifespan, socket
 from app.accounts import router as accounts
+from app.chat import router as chat
 from fastapi.exceptions import RequestValidationError
 
 redis_url()
@@ -15,6 +16,7 @@ app = FastAPI(title="Krikbuzz Live", lifespan=lifespan)
 app.state.engine = database()
 app.include_router(router)
 app.include_router(accounts)
+app.include_router(chat)
 app.websocket("/ws")(socket)
 
 

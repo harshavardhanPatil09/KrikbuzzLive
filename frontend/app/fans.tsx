@@ -1,5 +1,6 @@
 "use client";
 
+import Chat, {ChatMessage} from "./chat";
 import {FormEvent, useEffect, useState} from "react";
 
 export type WindowInfo = {gameNumber:number; innings:number; over:number} | null;
@@ -9,8 +10,8 @@ type Pick = NonNullable<WindowInfo> & {bucket:string; points:number|null; status
 const base="/api/matches/demo";
 const choices=["0-5","6-10","11+"];
 
-export default function Fans({game,target,live,update}:{
-  game:number;target:WindowInfo;live:boolean;update?:{gameNumber:number;leaderboard:Rank[]}
+export default function Fans({game,target,live,update,chat}:{
+  chat:ChatMessage[];game:number;target:WindowInfo;live:boolean;update?:{gameNumber:number;leaderboard:Rank[]}
 }){
   const [auth,setAuth]=useState<Session>();
   const [signup,setSignup]=useState(false);
@@ -74,11 +75,11 @@ export default function Fans({game,target,live,update}:{
     finally{setWaiting(false)}
   }
   const pick=picks.find(p=>p.gameNumber===game&&p.innings===innings&&p.over===over);
-  return <section className="fans">
+  return <><section className="fans">
     <div className="title"><h2>Predict the over</h2>
       {auth&&<button disabled={waiting} onClick={()=>{setAuth(undefined);setPicks([]);setMessage("");setBucket("")}}>Sign out</button>}</div>
     {!auth?<form onSubmit={submit} key={signup?"signup":"login"}>
-      <small>Sign in to predict runs and earn virtual points.</small>
+      <small>Sign in to chat, predict runs and earn virtual points.</small>
       {signup&&<input name="name" aria-label="Display name" placeholder="Display name" maxLength={80} required/>}
       <input name="email" aria-label="Email" placeholder="Email" type="email" autoComplete="email" required/>
       <input name="password" aria-label="Password" placeholder="Password" type="password" minLength={8}
@@ -102,4 +103,7 @@ export default function Fans({game,target,live,update}:{
     {!board.length?<small>Rankings appear after the first prediction settles.</small>:
       board.map(r=><div className="standing" key={r.userId}><span>{r.rank}. {r.name}{auth?.user.id===r.userId?" (you)":""}</span><b>{r.points} pts</b></div>)}
   </section>
+  <Chat key={auth?.token?"member":"guest"} token={auth?.token} live={live} incoming={chat}
+    expired={()=>{setAuth(undefined);setPicks([]);setMessage("Session expired. Sign in again.")}}/>
+  </>
 }

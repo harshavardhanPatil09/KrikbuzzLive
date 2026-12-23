@@ -11,12 +11,15 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from app.config import redis_url
 from app.reads import page
+from app import chat
+from app.ai.provider import configured
 
 
 class Peer:
     def __init__(self):
         self.queue = asyncio.Queue(maxsize=128)
         self.overflow = asyncio.Event()
+        self.chat_id = None
 
 
 def boards(engine, mid, start, end):
@@ -40,7 +43,40 @@ class Hub:
         self.engine, self.mid = engine, mid
         self.peers = set()
         self.wake = asyncio.Event()
+        self.chat_wake = asyncio.Event()
         self.cursor = None
+
+    async def chat_pump(self):
+        # Independent of ball replay. The client restores prior messages over HTTP.
+        while True:
+            try:
+                await asyncio.wait_for(self.chat_wake.wait(), 1)
+            except TimeoutError:
+                pass
+            self.chat_wake.clear()
+            peers = [p for p in self.peers if p.chat_id is not None and not p.overflow.is_set()]
+            if not peers:
+                continue
+            cursor = min(p.chat_id for p in peers)
+            try:
+                batch = await asyncio.to_thread(chat.rows, self.engine, self.mid, 64, None, cursor)
+            except (SQLAlchemyError, HTTPException):
+                logging.warning("Chat reconciliation unavailable")
+                await asyncio.sleep(1)
+                continue
+            for message in batch:
+                number = int(message["id"])
+                frame = (None, json.dumps(dict(type="chat", matchId=self.mid, message=message)))
+                for peer in peers:
+                    if number <= peer.chat_id:
+                        continue
+                    try:
+                        peer.queue.put_nowait(frame)
+                        peer.chat_id = number
+                    except asyncio.QueueFull:
+                        peer.overflow.set()
+            if len(batch) == 64:
+                self.chat_wake.set()
 
     async def pump(self):
         while True:
@@ -135,9 +171,13 @@ async def listen(hub):
                 async with cache.pubsub() as sub:
                     await sub.subscribe("krik.events")
                     hub.wake.set()
+                    hub.chat_wake.set()
                     async for msg in sub.listen():
                         if msg["type"] == "message":
-                            hub.wake.set()
+                            if json.loads(msg["data"]).get("type") == "chat":
+                                hub.chat_wake.set()
+                            else:
+                                hub.wake.set()
         except Exception as exc:
             logging.warning("Redis reconnect after %s", type(exc).__name__)
             await asyncio.sleep(1)
@@ -147,13 +187,16 @@ async def listen(hub):
 async def lifespan(app):
     engine = app.state.engine
     hub = app.state.hub = Hub(engine, "demo")
-    tasks = [asyncio.create_task(f(hub)) for f in (listen, Hub.pump)]
+    app.state.provider = configured()
+    tasks = [asyncio.create_task(f(hub)) for f in (listen, Hub.pump, Hub.chat_pump)]
     try:
         yield
     finally:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+        if app.state.provider is not None:
+            await app.state.provider.close()
         await asyncio.to_thread(engine.dispose)
 
 
@@ -186,6 +229,8 @@ async def socket(ws: WebSocket):
             return
         if hub.cursor is None:
             hub.cursor = high
+        peer.chat_id = await asyncio.to_thread(chat.head, hub.engine, hub.mid)
+        hub.chat_wake.set()
         hub.wake.set()
         tasks = [asyncio.create_task(coro) for coro in (
             hub.send(ws, peer, int(raw), high), disconnected(ws), peer.overflow.wait())]
