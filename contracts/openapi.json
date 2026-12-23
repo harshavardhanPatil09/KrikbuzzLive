@@ -432,6 +432,16 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "name": "X-Game-Number",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Reject a stale game with 409."
           }
         ]
       }
@@ -790,6 +800,110 @@
           }
         }
       }
+    },
+    "/api/auth/me": {
+      "get": {
+        "operationId": "getProfile",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Current account data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  },
+                  "required": [
+                    "user"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/matches/{id}/predictions/me": {
+      "get": {
+        "operationId": "getMyPredictions",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current account data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "predictions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Prediction"
+                      }
+                    }
+                  },
+                  "required": [
+                    "predictions"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -877,7 +991,8 @@
           "email",
           "password",
           "name"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Login": {
         "type": "object",
@@ -893,7 +1008,8 @@
         "required": [
           "email",
           "password"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Auth": {
         "type": "object",
@@ -1186,6 +1302,16 @@
           },
           "status": {
             "type": "string"
+          },
+          "predictionWindow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PredictionWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

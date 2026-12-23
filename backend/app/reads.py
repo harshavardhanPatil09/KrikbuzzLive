@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy import text
 from app.scoring import snapshot
+from app.predictions import window
 
 router = APIRouter()
 PAGE = 256
@@ -41,7 +42,7 @@ def describe(c, mid):
     recent = c.scalars(text("""SELECT payload FROM balls WHERE match_id=:mid
         AND seq<=:high ORDER BY seq DESC LIMIT 12"""), dict(mid=mid, high=high)).all()
     return dict(id=mid, gameNumber=s["game"], innings=s["innings"], status=s["status"],
-                lastSeq=high, teams=teams, score=snapshot(s), predictionWindow=None,
+                lastSeq=high, teams=teams, score=snapshot(s), predictionWindow=window(s),
                 recentBalls=list(reversed(recent)), result=s["result"])
 
 

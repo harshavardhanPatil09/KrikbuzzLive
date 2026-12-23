@@ -51,6 +51,9 @@ services:
     command: ["python", "-m", "app.publisher"]
   api:
     <<: *backend
+    environment:
+      <<: *settings
+      JWT_SECRET: ${JWT_SECRET:?Set an independent random JWT_SECRET in .env}
     depends_on:
       migrate:
         condition: service_completed_successfully

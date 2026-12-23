@@ -11,10 +11,10 @@ async function check(){
   const api={host:'127.0.0.1', port:8517};
   const server=http.createServer((req,res)=>{
     if(!req.url.startsWith('/api/'))return handle(req,res);
-    http.get({...api,path:req.url},stream=>{
+    req.pipe(http.request({...api,path:req.url,method:req.method,headers:req.headers},stream=>{
       res.writeHead(stream.statusCode,stream.headers);
       stream.pipe(res);
-    });
+    }));
   });
   server.on('upgrade',(req,socket,head)=>{
     const upstream=net.connect(api,()=>{
@@ -41,6 +41,18 @@ async function check(){
       await page.waitForFunction(text=>document.querySelector('.row')?.innerText!==text,before);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       console.log(width,await page.locator('h1').innerText(),await page.locator('.score').innerText());
+      if(process.env.KRIK_FAN_TEST){
+        const secret=require("node:crypto").randomUUID();
+        await page.getByRole("button",{name:"Sign up"}).click();
+        await page.getByLabel("Display name").fill("Viewer "+width);
+        await page.getByLabel("Email").fill(require("node:crypto").randomUUID()+"@example.org");
+        await page.getByLabel("Password").fill(secret);
+        await page.getByRole("button",{name:"Create account"}).click();
+        await page.getByRole("button",{name:"6-10"}).click();
+        await page.getByRole("button",{name:"Submit prediction"}).click();
+        await page.getByText(/Your pick is 6-10/).waitFor();
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      }
       await page.screenshot({path:'.next/live'+width+'.png'});
       await page.close();
     }

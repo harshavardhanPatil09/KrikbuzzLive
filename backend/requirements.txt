@@ -7,3 +7,5 @@ redis==6.4.0
 argon2-cffi==25.1.0
 httpx==0.28.1
 websockets==15.0.1
+PyJWT==2.11.0
+email-validator==2.3.0

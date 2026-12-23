@@ -78,6 +78,8 @@ for expected in (27, 28):
         assert c.scalar(text("SELECT last_seq FROM matches")) == expected
         assert c.scalar(text("SELECT count(*) FROM balls")) == expected
 print("Independent process restarts passed at 27 and 28")
-print("Integration passed")
 from tests.outbox_check import check_outbox
+from tests.phase3 import check
 check_outbox(engine)
+check(engine)
+print("Integration passed")

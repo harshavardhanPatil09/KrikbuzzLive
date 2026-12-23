@@ -34,3 +34,20 @@ h2{font-size:1.25rem}
 .row div div{font-size:.82rem;margin-top:.24rem}
 @media(min-width:850px){main{display:grid;grid-template-columns:1fr 1.12fr;gap:0 1.5rem;align-items:start}header,main>.meta{grid-column:1/-1}article{margin:0}.board{top:1.5rem}}
 @media(max-height:630px){.board{position:static}}
+.rail{min-width:0}
+.fans{margin-top:1rem;overflow-wrap:anywhere}
+.fans form{display:grid;gap:.7rem}
+.fans input,.fans button{background:#0b151f;color:#eef5ff;border:1px solid #405364;border-radius:9px;padding:.7rem;font:inherit;min-height:44px;min-width:0}
+.fans input{width:100%}
+.fans button,summary{cursor:pointer}
+.fans .confirm,.fans [aria-pressed=true]{background:#42e49b;color:#032219;font-weight:700}
+.fans button:disabled{opacity:.55;cursor:default}
+.fans :focus-visible{outline:3px solid #ffc87a;outline-offset:2px}
+.actions,.standing{display:flex;gap:.5rem;justify-content:space-between}
+.actions button{flex:1}
+.standing{padding:.65rem 0;border-top:1px solid #30404b}
+.standing b{white-space:nowrap}
+.fans>h2{margin:1.4rem 0 .6rem}
+.fans [aria-live]{color:#ffc87a;margin-top:.6rem}
+@media(min-width:850px){.rail .board{position:static}}
+@media(max-width:849px){.rail{display:contents}.rail .fans{order:2}.board{position:static}}

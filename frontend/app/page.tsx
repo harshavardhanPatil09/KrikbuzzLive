@@ -1,15 +1,17 @@
 "use client";
 
+import Fans, {Rank, WindowInfo} from "./fans";
 import {useEffect, useState} from "react";
 
 type Score = {runs:number; wickets:number; overs:string; runRate:number; target:number|null; requiredRunRate:number|null};
 type Result = {tie?:boolean; winner?:number; runs?:number; wickets?:number};
-type Frame = {score:Score; gameNumber:number; innings:number; status:string; result:Result|null};
+type Frame = {predictionWindow:WindowInfo;score:Score; gameNumber:number; innings:number; status:string; result:Result|null};
 type Ball = Frame & {seq:number; type:"ball"; over:number; ballInOver:number; batter:string; bowler:string;
   isWicket:boolean; extraType:string|null; totalRuns:number; commentary:string; occurredAt:string};
 type Match = Frame & {lastSeq:number; teams:{name:string}[]; recentBalls:Ball[]};
 
 function useMatch() {
+  const [update,setUpdate]=useState<{gameNumber:number;leaderboard:Rank[]}>();
   const [match,setMatch] = useState<Match>();
   const [status,setStatus] = useState("Connecting");
   useEffect(()=>{
@@ -47,6 +49,7 @@ function useMatch() {
           arm();
           const e=JSON.parse(data);
           if(e.type==="error"){cursor=undefined;socket.close();return}
+          if(e.type==="leaderboard"){setUpdate(e);return}
           if(e.type==="heartbeat"){
             if(e.lastSeq!==cursor){socket.close();return}
             failures=0;
@@ -56,7 +59,7 @@ function useMatch() {
           if(e.seq!==cursor+1){socket.close();return}
           cursor=e.seq;
           setMatch(old=>old && ({...old,score:e.score,gameNumber:e.gameNumber,innings:e.innings,
-            status:e.status,result:e.result,lastSeq:e.seq,recentBalls:[...old.recentBalls.slice(-11),e]}));
+            status:e.status,result:e.result,predictionWindow:e.predictionWindow,lastSeq:e.seq,recentBalls:[...old.recentBalls.slice(-11),e]}));
         };
       }catch{retry()}
     }
@@ -68,7 +71,7 @@ function useMatch() {
     return ()=>{closed=true;controller.abort();clearTimeout(timer);clearTimeout(watchdog);ws?.close();
       window.removeEventListener("offline",offline);window.removeEventListener("online",online)};
   },[]);
-  return {match,status};
+  return {match,status,update};
 }
 
 function token(b:Ball){
@@ -79,7 +82,7 @@ function chip(b:Ball){
 }
 
 export default function Home(){
-  const {match:m,status}=useMatch();
+  const {match:m,status,update}=useMatch();
   const [now,setNow]=useState(Date.now);
   useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return ()=>clearInterval(t)},[]);
   const balls=m?.recentBalls.filter(b=>b.gameNumber===m.gameNumber && b.innings===m.innings)??[];
@@ -94,6 +97,7 @@ export default function Home(){
     <div className="meta">SIMULATED T20 <span>DEMO MATCH</span></div>
     {!m || !s?<section><h1>{status.startsWith("Offline")?"Waiting for connection":"Loading match…"}</h1></section>:
     <>
+      <div className="rail">
       <section className="board">
         <div className="meta">GAME {m.gameNumber} <span>INNINGS {m.innings} / 2</span></div>
         <h1>{m.teams[m.innings-1].name}</h1>
@@ -108,6 +112,8 @@ export default function Home(){
           <div>{balls.slice(-6).map(b=><span key={b.seq}>{chip(b)}</span>)}</div>
         </div>
       </section>
+      <Fans game={m.gameNumber} target={m.predictionWindow} live={state==="Live"} update={update}/>
+      </div>
       <article>
         <div className="title"><h2>Ball by ball</h2><small>Latest first</small></div>
         {!last && <p>Waiting for the first delivery</p>}

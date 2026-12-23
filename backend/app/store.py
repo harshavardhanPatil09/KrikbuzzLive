@@ -3,6 +3,7 @@ from sqlalchemy import text
 from psycopg.types.json import Jsonb
 
 from app.scoring import apply, draw, initial, snapshot
+from app.predictions import rankings, settle, window
 
 TEAMS = {
     1: ("Pune Comets", "Arin Dev Yash Samar Rishi Kunal Tej Om Neil Vir Ajay"),
@@ -91,11 +92,18 @@ def deliver(c, outcome=None):
         c.execute(text("""UPDATE games SET result=:result,ended_at=:ts
                           WHERE match_id='demo' AND game_number=:g"""),
                   dict(result=Jsonb(s["result"]), ts=now, g=game))
-    event.update(seq=last+1, occurredAt=now.isoformat())
+    changed = status == "settled" and settle(c, oid, s)
+    event.update(seq=last+1, occurredAt=now.isoformat(), predictionWindow=window(s))
     args = dict(seq=last+1, payload=Jsonb(event), oid=oid, ts=now, state=Jsonb(s))
     c.execute(text("INSERT INTO balls VALUES ('demo',:seq,:oid,:ts,:payload)"), args)
     c.execute(text("""INSERT INTO outbox_events(match_id,ball_seq,event_type,payload)
                       VALUES ('demo',:seq,'ball',:payload)"""), args)
+    if changed:
+        board = dict(type="leaderboard", matchId="demo", gameNumber=game,
+                     leaderboard=rankings(c, "demo", game))
+        c.execute(text("""INSERT INTO outbox_events(match_id,ball_seq,event_type,payload)
+                          VALUES ('demo',:seq,'leaderboard',:board)"""),
+                  dict(seq=last+1, board=Jsonb(board)))
     c.execute(text("""INSERT INTO ai_jobs(match_id,ball_seq,kind)
                       VALUES ('demo',:seq,'commentary')"""), args)
     c.execute(text("""UPDATE matches SET state=:state,last_seq=:seq,updated_at=:ts

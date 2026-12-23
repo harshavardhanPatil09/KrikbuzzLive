@@ -1,6 +1,14 @@
-# Krikbuzz Live | Phase 2
+# Krikbuzz Live | Phase 3
 
 The public T20 scoreboard is available at / and /matches/demo. It shows a simulated match, the most recent deliveries and connection state. It uses committed score snapshots, native WebSockets and an ordered replay cursor. See [Phase 1 evidence](docs/11_PHASE1.md) and [Phase 2 verification](docs/12_PHASE2.md).
+
+## Phase 3 accounts and predictions
+
+Fans can register or sign in on the scoreboard. Sessions use a bearer token held in memory for up to 30 minutes. Refreshing or signing out clears it. The public feed stays available. Only admins can POST to /api/matches/demo/simulate. Admin accounts can only be seeded with server environment credentials.
+
+Send one POST to /api/matches/demo/predictions with innings, over and bucket (0-5, 6-10 or 11+). Use the predictionWindow from the snapshot or latest ball. The optional X-Game-Number header rejects stale games. The first delivery including a wide or no-ball closes the window. Points are 10 for exact, 3 for adjacent and 0 otherwise. Partial overs settle, unused overs are void. The leaderboard ranks by points, correct picks and user ID. Read personal history from /api/matches/demo/predictions/me and profile from /api/auth/me using the bearer token.
+
+For an existing installation add a separate JWT_SECRET to your ignored .env before starting Compose. New installs can use the same command after creating .env below. Run ./infrastructure/verify-phase3.ps1 to check migrations, authentication, prediction races and Phase 2 regression tests. See [Phase 3 verification](docs/13_PHASE3.md).
 
 ## Phase 2 checks
 
@@ -12,7 +20,7 @@ node load-tests/baseline.mjs http://127.0.0.1:8080
 docker compose logs --tail 20 publisher api
 ```
 
-- GET /api/matches lists matches. GET /api/matches/demo returns a consistent snapshot with lastSeq and up to 12 recentBalls. The prediction window remains null until Phase 3.
+- GET /api/matches lists matches. GET /api/matches/demo returns a consistent snapshot with lastSeq and up to 12 recentBalls. The server returns the next open prediction window or null.
 - GET /api/matches/demo/scorecard returns batting and bowling arrays for the current innings as of asOfSeq. GET /api/matches/demo/balls?since=0 streams the full JSON envelope through the captured cursor.
 - /ws?matchId=demo&since=N sends all later balls in order, then a heartbeat with lastSeq. Only ball events advance the cursor. Invalid cursors receive an error and close 1008. On overflow reconnect from the last applied ball.
 - PUBLIC_ORIGIN permits comma-separated exact browser origins, defaulting to localhost and 127.0.0.1 on port 8080 in Compose. Native non-browser clients may omit Origin.
@@ -27,6 +35,11 @@ if (!(Test-Path .env)) {
     $secret = node -p "require('node:crypto').randomBytes(32).toString('hex')"
     if (!$secret) { throw "Secret generation failed" }
     (Get-Content .env.example) -replace '^POSTGRES_PASSWORD=$', "POSTGRES_PASSWORD=$secret" | Set-Content -Encoding ascii .env
+}
+if (!(Select-String -Path .env -Pattern '^JWT_SECRET=.+' -Quiet)) {
+    $key = node -p "require('node:crypto').randomBytes(32).toString('hex')"
+    if (!$key) { throw "Key generation failed" }
+    Add-Content .env "`nJWT_SECRET=$key"
 }
 docker compose config --quiet
 docker compose up -d --build
@@ -51,6 +64,6 @@ The integration runner creates a uniquely named temporary database on the local 
 
 - Compose builds DATABASE_URL (postgresql+psycopg) from POSTGRES_PASSWORD and sets REDIS_URL for the internal Redis service. Keep the password associated with its volume. Changing the file does not rotate an existing database password.
 - BALL_INTERVAL_SECONDS defaults to 2.5 and must be positive and below 3. Use the default for testing. The simulator holds a session advisory lock, locks the demo row per transaction, and uses monotonic scheduling. Compose restarts the worker if its session fails.
-- ADMIN_EMAIL and ADMIN_PASSWORD are optional together. Supply at least 12 password characters for initial admin seeding. Existing credentials are never replaced. Auth endpoints arrive in Phase 3.
+- ADMIN_EMAIL and ADMIN_PASSWORD are optional together. Supply at least 12 password characters for initial admin seeding. Existing credentials are never replaced. Fans can register through the match page.
 - The migration job runs `alembic upgrade head` and `python -m app.store` from backend. The worker runs `python -m app.simulator`. The API runs `uvicorn app.main:app --host 0.0.0.0 --port 8000` inside its container.
 - Each delivery saves a fallback line, pending outbox event and commentary job. No provider keys are needed yet. The publisher handles the outbox. AI jobs accumulate until the commentary worker is implemented. Stop the stack when unused.

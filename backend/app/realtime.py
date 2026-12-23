@@ -19,6 +19,14 @@ class Peer:
         self.overflow = asyncio.Event()
 
 
+def boards(engine, mid, start, end):
+    with engine.connect() as c:
+        return {seq:json.dumps(payload) for seq,payload in c.execute(text("""
+            SELECT ball_seq,payload FROM outbox_events WHERE match_id=:mid
+            AND event_type='leaderboard' AND ball_seq>:start AND ball_seq<=:end"""),
+            dict(mid=mid,start=start,end=end))}
+
+
 def latest(engine, mid):
     with engine.connect() as c:
         high = c.scalar(text("SELECT last_seq FROM matches WHERE id=:mid"), {"mid": mid})
@@ -51,6 +59,10 @@ class Hub:
                 while self.cursor < high:
                     start = self.cursor
                     rows = await asyncio.to_thread(page, self.engine, self.mid, self.cursor, high)
+                    updates = {}
+                    if any(row.get("status") in ("innings_end","game_end") or
+                           (row.get("isLegal") and row.get("ballInOver")==6) for row in rows):
+                        updates = await asyncio.to_thread(boards, self.engine, self.mid, start, rows[-1]["seq"])
                     if self.cursor != start:
                         break
                     if not rows:
@@ -63,6 +75,8 @@ class Hub:
                         for peer in self.peers:
                             try:
                                 peer.queue.put_nowait(frame)
+                                if self.cursor in updates:
+                                    peer.queue.put_nowait((None, updates[self.cursor]))
                             except asyncio.QueueFull:
                                 peer.overflow.set()
             except (HTTPException, SQLAlchemyError, RuntimeError):
@@ -97,6 +111,9 @@ class Hub:
                 else:
                     seq, frame = peer.queue.get_nowait()
             except TimeoutError:
+                continue
+            if seq is None:
+                await asyncio.wait_for(ws.send_text(frame), 5)
                 continue
             if seq <= cursor:
                 continue

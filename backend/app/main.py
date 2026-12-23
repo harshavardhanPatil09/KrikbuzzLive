@@ -7,12 +7,22 @@ from app.config import database, redis_url
 
 from app.reads import router
 from app.realtime import lifespan, socket
+from app.accounts import router as accounts
+from fastapi.exceptions import RequestValidationError
 
 redis_url()
 app = FastAPI(title="Krikbuzz Live", lifespan=lifespan)
 app.state.engine = database()
 app.include_router(router)
+app.include_router(accounts)
 app.websocket("/ws")(socket)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, exc):
+    # Do not reflect passwords or other submitted values in validation responses.
+    return JSONResponse({"detail":[{"loc":e["loc"],"type":e["type"]} for e in exc.errors()]},
+                        status_code=422)
 
 
 @lru_cache
