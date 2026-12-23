@@ -47,7 +47,3 @@ The initial run passed backend unit and database integration tests but failed fr
 | Health / readiness | HTTP success with `{"status":"ok"}` and `{"status":"ready"}` respectively |
 
 Full Phase 1 environment smoke verification is now complete. Optional admin seeding, sustained load, later phases and real AI provider checks were not tested. The local development stack was left running; use `docker compose down` to stop it without deleting the database volume. No commits, pushes, public deployment, or secret disclosure occurred.
-
-## Environment recheck on 23 December 2026
-
-Docker Compose v5.8.1 is installed. The configuration passed docker compose config --quiet. Both Docker engine contexts denied access in this session, leaving full boot, Redis readiness and Nginx verification pending. All 11 unit and HTTP tests passed again with the local Python 3.11 runtime. The frontend passed node node_modules/typescript/bin/tsc --noEmit using cached packages. npm and PyPI DNS lookups failed in the restricted shell.
