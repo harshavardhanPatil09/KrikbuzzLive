@@ -18,11 +18,39 @@
         "responses": {
           "200": {
             "description": "PostgreSQL has a recent demo delivery and Redis responds",
-            "content": {"application/json": {"schema": {"type": "object", "required": ["status"], "properties": {"status": {"const": "ready"}}}}}
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "ready"
+                    }
+                  }
+                }
+              }
+            }
           },
           "503": {
             "description": "Missing dependency or stale simulator",
-            "content": {"application/json": {"schema": {"type": "object", "required": ["status"], "properties": {"status": {"const": "unavailable"}}}}}
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "unavailable"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -730,6 +758,38 @@
         ],
         "description": "Admin only. No body required; generates one ball through the same transaction as the automatic simulator."
       }
+    },
+    "/api/matches/{id}/scorecard": {
+      "get": {
+        "operationId": "getScorecard",
+        "security": [],
+        "description": "Current innings player totals from the same snapshot as asOfSeq.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current innings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scorecard"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown match"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -999,6 +1059,18 @@
                 "type": "null"
               }
             ]
+          },
+          "recentBalls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ball"
+            }
+          },
+          "result": {
+            "type": [
+              "object",
+              "null"
+            ]
           }
         },
         "required": [
@@ -1105,6 +1177,15 @@
               "fallback",
               "ai"
             ]
+          },
+          "result": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
           }
         },
         "required": [
@@ -1342,6 +1423,87 @@
         },
         "required": [
           "answer"
+        ]
+      },
+      "Scorecard": {
+        "type": "object",
+        "properties": {
+          "matchId": {
+            "type": "string"
+          },
+          "gameNumber": {
+            "type": "integer"
+          },
+          "innings": {
+            "type": "integer"
+          },
+          "asOfSeq": {
+            "type": "integer"
+          },
+          "score": {
+            "$ref": "#/components/schemas/Score"
+          },
+          "batting": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "playerId",
+                "name",
+                "runs",
+                "balls"
+              ],
+              "properties": {
+                "playerId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "runs": {
+                  "type": "integer"
+                },
+                "balls": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "bowling": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "playerId",
+                "name",
+                "runs",
+                "balls"
+              ],
+              "properties": {
+                "playerId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "runs": {
+                  "type": "integer"
+                },
+                "balls": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "matchId",
+          "gameNumber",
+          "innings",
+          "asOfSeq",
+          "score",
+          "batting",
+          "bowling"
         ]
       }
     }

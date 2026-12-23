@@ -3,17 +3,22 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from app.config import database, database_url, redis_url
+from app.config import database, redis_url
 
-database_url()
+from app.reads import router
+from app.realtime import lifespan, socket
+
 redis_url()
-app = FastAPI(title="Krikbuzz Live")
+app = FastAPI(title="Krikbuzz Live", lifespan=lifespan)
+app.state.engine = database()
+app.include_router(router)
+app.websocket("/ws")(socket)
 
 
 @lru_cache
 def services():
     from redis import Redis
-    return database(), Redis.from_url(redis_url(), socket_timeout=1, socket_connect_timeout=1)
+    return app.state.engine, Redis.from_url(redis_url(), socket_timeout=1, socket_connect_timeout=1)
 
 
 @app.get("/api/health")

@@ -2,6 +2,7 @@ x-backend: &backend
   build: ./backend
   environment: &settings
     DATABASE_URL: postgresql+psycopg://krik:${POSTGRES_PASSWORD:?Set a random hexadecimal password in .env}@postgres:5432/krik
+    PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080,http://127.0.0.1:8080}
     REDIS_URL: redis://redis:6379/0
     BALL_INTERVAL_SECONDS: ${BALL_INTERVAL_SECONDS:-2.5}
   depends_on:
@@ -45,6 +46,9 @@ services:
   simulator:
     <<: *backend
     command: ["python", "-m", "app.simulator"]
+  publisher:
+    <<: *backend
+    command: ["python", "-m", "app.publisher"]
   api:
     <<: *backend
     depends_on:

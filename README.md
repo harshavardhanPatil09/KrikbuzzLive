@@ -1,6 +1,22 @@
-# Krikbuzz Live | Phase 1
+# Krikbuzz Live | Phase 2
 
-Simulated T20 matches with a persistent PostgreSQL scoreboard. The Next.js shell shows service readiness. Public match reads and WebSocket delivery are Phase 2 work. The design contract includes future routes. See [verification and remaining checks](docs/11_PHASE1.md).
+The public T20 scoreboard is available at / and /matches/demo. It shows a simulated match, the most recent deliveries and connection state. It uses committed score snapshots, native WebSockets and an ordered replay cursor. See [Phase 1 evidence](docs/11_PHASE1.md) and [Phase 2 verification](docs/12_PHASE2.md).
+
+## Phase 2 checks
+
+After Compose starts, use Node 24 from the project root. The first script compares REST history with native replay. The second opens 50 sockets for 61 seconds and disconnects 10 for 12 seconds before checking recovery. Run locally with the server and client clocks aligned.
+
+```powershell
+node load-tests/contract.mjs http://127.0.0.1:8080
+node load-tests/baseline.mjs http://127.0.0.1:8080
+docker compose logs --tail 20 publisher api
+```
+
+- GET /api/matches lists matches. GET /api/matches/demo returns a consistent snapshot with lastSeq and up to 12 recentBalls. The prediction window remains null until Phase 3.
+- GET /api/matches/demo/scorecard returns batting and bowling arrays for the current innings as of asOfSeq. GET /api/matches/demo/balls?since=0 streams the full JSON envelope through the captured cursor.
+- /ws?matchId=demo&since=N sends all later balls in order, then a heartbeat with lastSeq. Only ball events advance the cursor. Invalid cursors receive an error and close 1008. On overflow reconnect from the last applied ball.
+- PUBLIC_ORIGIN permits comma-separated exact browser origins, defaulting to localhost and 127.0.0.1 on port 8080 in Compose. Native non-browser clients may omit Origin.
+- The publisher sends committed outbox events to Redis in order. A shared reader per API instance obtains canonical deliveries from PostgreSQL when notified and reconciles every 350 ms while viewers are connected. Redis outages can leave readiness unavailable while the score feed recovers through PostgreSQL.
 
 ## Local development with Docker Compose v2
 
@@ -37,4 +53,4 @@ The integration runner creates a uniquely named temporary database on the local 
 - BALL_INTERVAL_SECONDS defaults to 2.5 and must be positive and below 3. Use the default for testing. The simulator holds a session advisory lock, locks the demo row per transaction, and uses monotonic scheduling. Compose restarts the worker if its session fails.
 - ADMIN_EMAIL and ADMIN_PASSWORD are optional together. Supply at least 12 password characters for initial admin seeding. Existing credentials are never replaced. Auth endpoints arrive in Phase 3.
 - The migration job runs `alembic upgrade head` and `python -m app.store` from backend. The worker runs `python -m app.simulator`. The API runs `uvicorn app.main:app --host 0.0.0.0 --port 8000` inside its container.
-- Each delivery saves a fallback line, pending outbox event and commentary job. No provider keys are needed yet. Pending rows accumulate until later workers exist. Stop the stack when unused.
+- Each delivery saves a fallback line, pending outbox event and commentary job. No provider keys are needed yet. The publisher handles the outbox. AI jobs accumulate until the commentary worker is implemented. Stop the stack when unused.

@@ -79,3 +79,5 @@ for expected in (27, 28):
         assert c.scalar(text("SELECT count(*) FROM balls")) == expected
 print("Independent process restarts passed at 27 and 28")
 print("Integration passed")
+from tests.outbox_check import check_outbox
+check_outbox(engine)
