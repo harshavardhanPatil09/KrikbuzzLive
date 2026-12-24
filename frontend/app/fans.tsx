@@ -1,5 +1,6 @@
 "use client";
 
+import Ask from "./ask";
 import Chat, {ChatMessage} from "./chat";
 import {FormEvent, useEffect, useState} from "react";
 
@@ -103,6 +104,7 @@ export default function Fans({game,target,live,update,chat}:{
     {!board.length?<small>Rankings appear after the first prediction settles.</small>:
       board.map(r=><div className="standing" key={r.userId}><span>{r.rank}. {r.name}{auth?.user.id===r.userId?" (you)":""}</span><b>{r.points} pts</b></div>)}
   </section>
+  <Ask token={auth?.token}/>
   <Chat key={auth?.token?"member":"guest"} token={auth?.token} live={live} incoming={chat}
     expired={()=>{setAuth(undefined);setPicks([]);setMessage("Session expired. Sign in again.")}}/>
   </>

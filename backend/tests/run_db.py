@@ -16,6 +16,8 @@ with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as c:
         url = engine.url.set(database=name).render_as_string(hide_password=False)
         env = dict(os.environ, DATABASE_URL=url, ADMIN_EMAIL="", ADMIN_PASSWORD="")
         suite = "tests.phase4" if os.getenv("KRIK_CHAT_SUITE") == "1" else "tests.integration"
+        if os.getenv('KRIK_PHASE5') == '1':
+            suite = 'tests.phase5'
         subprocess.run([sys.executable, "-m", suite], check=True, env=env)
     finally:
         c.execute(text(f'DROP DATABASE "{name}"'))

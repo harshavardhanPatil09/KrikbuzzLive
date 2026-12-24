@@ -20,6 +20,17 @@ class Peer:
         self.queue = asyncio.Queue(maxsize=128)
         self.overflow = asyncio.Event()
         self.chat_id = None
+        self.commentary_id = None
+
+
+def commentary(engine, mid, cursor=None):
+    with engine.connect() as c:
+        if cursor is None:
+            return c.scalar(text("""SELECT coalesce(max(id),0) FROM outbox_events
+                WHERE match_id=:mid AND event_type='commentary'"""), dict(mid=mid))
+        return c.execute(text("""SELECT id,payload FROM outbox_events
+            WHERE match_id=:mid AND event_type='commentary' AND id>:cursor
+            ORDER BY id LIMIT 64"""), dict(mid=mid,cursor=cursor)).all()
 
 
 def boards(engine, mid, start, end):
@@ -44,6 +55,7 @@ class Hub:
         self.peers = set()
         self.wake = asyncio.Event()
         self.chat_wake = asyncio.Event()
+        self.commentary_wake = asyncio.Event()
         self.cursor = None
 
     async def chat_pump(self):
@@ -77,6 +89,34 @@ class Hub:
                         peer.overflow.set()
             if len(batch) == 64:
                 self.chat_wake.set()
+
+    async def commentary_pump(self):
+        while True:
+            try:
+                await asyncio.wait_for(self.commentary_wake.wait(), 1)
+            except TimeoutError:
+                pass
+            self.commentary_wake.clear()
+            peers = [p for p in self.peers if p.commentary_id is not None and not p.overflow.is_set()]
+            if not peers:
+                continue
+            try:
+                rows = await asyncio.to_thread(commentary, self.engine, self.mid,
+                                               min(p.commentary_id for p in peers))
+            except SQLAlchemyError:
+                logging.warning("Commentary reconciliation unavailable")
+                continue
+            for number, payload in rows:
+                frame = (None, json.dumps(payload))
+                for peer in peers:
+                    if number > peer.commentary_id:
+                        try:
+                            peer.queue.put_nowait(frame)
+                            peer.commentary_id = number
+                        except asyncio.QueueFull:
+                            peer.overflow.set()
+            if len(rows) == 64:
+                self.commentary_wake.set()
 
     async def pump(self):
         while True:
@@ -174,7 +214,10 @@ async def listen(hub):
                     hub.chat_wake.set()
                     async for msg in sub.listen():
                         if msg["type"] == "message":
-                            if json.loads(msg["data"]).get("type") == "chat":
+                            kind = json.loads(msg["data"]).get("type")
+                            if kind == "commentary":
+                                hub.commentary_wake.set()
+                            elif kind == "chat":
                                 hub.chat_wake.set()
                             else:
                                 hub.wake.set()
@@ -188,7 +231,7 @@ async def lifespan(app):
     engine = app.state.engine
     hub = app.state.hub = Hub(engine, "demo")
     app.state.provider = configured()
-    tasks = [asyncio.create_task(f(hub)) for f in (listen, Hub.pump, Hub.chat_pump)]
+    tasks = [asyncio.create_task(f(hub)) for f in (listen, Hub.pump, Hub.chat_pump, Hub.commentary_pump)]
     try:
         yield
     finally:
@@ -229,6 +272,7 @@ async def socket(ws: WebSocket):
             return
         if hub.cursor is None:
             hub.cursor = high
+        peer.commentary_id = await asyncio.to_thread(commentary, hub.engine, hub.mid)
         peer.chat_id = await asyncio.to_thread(chat.head, hub.engine, hub.mid)
         hub.chat_wake.set()
         hub.wake.set()

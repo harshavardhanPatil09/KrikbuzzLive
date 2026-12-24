@@ -724,6 +724,16 @@
               }
             }
           },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found",
             "content": {
@@ -752,6 +762,15 @@
                   "$ref": "#/components/schemas/Error"
                 }
               }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until a new attempt is permitted",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
             }
           },
           "503": {
@@ -765,7 +784,12 @@
             }
           }
         },
-        "security": [],
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1413,6 +1437,14 @@
                 "type": "null"
               }
             ]
+          },
+          "commentaryStatus": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "succeeded",
+              "failed"
+            ]
           }
         },
         "required": [
@@ -1646,6 +1678,33 @@
           "asOfSeq": {
             "type": "integer",
             "minimum": 0
+          },
+          "gameNumber": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "gemini",
+              "groq",
+              "rules"
+            ],
+            "description": "Intent classification source. All figures come from stored records."
+          },
+          "tool": {
+            "type": "string",
+            "enum": [
+              "score",
+              "scorer",
+              "bowler",
+              "player",
+              "boundaries",
+              "over",
+              "recent",
+              "chase",
+              "refuse"
+            ]
           }
         },
         "required": [

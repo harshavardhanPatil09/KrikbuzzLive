@@ -87,5 +87,5 @@ def apply(previous, outcome):
                  totalRuns=bat+extra, isLegal=legal, isWicket=wicket,
                  score=snapshot(s), status=s["status"], result=s["result"],
                  commentary=f"{label}. Score {s['runs']}/{s['wickets']}.",
-                 commentarySource="fallback")
+                 commentarySource="fallback", commentaryStatus="pending")
     return s, event

@@ -8,7 +8,7 @@ type Score = {runs:number; wickets:number; overs:string; runRate:number; target:
 type Result = {tie?:boolean; winner?:number; runs?:number; wickets?:number};
 type Frame = {predictionWindow:WindowInfo;score:Score; gameNumber:number; innings:number; status:string; result:Result|null};
 type Ball = Frame & {seq:number; type:"ball"; over:number; ballInOver:number; batter:string; bowler:string;
-  isWicket:boolean; extraType:string|null; totalRuns:number; commentary:string; occurredAt:string};
+  isWicket:boolean; extraType:string|null; totalRuns:number; commentary:string; commentarySource:string; commentaryStatus?:string; occurredAt:string};
 type Match = Frame & {lastSeq:number; teams:{name:string}[]; recentBalls:Ball[]};
 
 function useMatch() {
@@ -20,6 +20,20 @@ function useMatch() {
     let closed=false, ws:WebSocket|undefined, cursor:number|undefined, failures=0;
     let timer:ReturnType<typeof setTimeout>, watchdog:ReturnType<typeof setTimeout>;
     const controller=new AbortController();
+    const pending=new Map<number,Partial<Ball>>();
+    async function restore(socket:WebSocket){
+      try{
+        const response=await fetch("/api/matches/demo",{cache:"no-store",
+          signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8000)])});
+        if(!response.ok)throw Error();
+        const data:Match=await response.json();
+        if(closed||ws!==socket)return;
+        setMatch(old=>old&&({...old,recentBalls:old.recentBalls.map(b=>{
+          const saved=data.recentBalls.find(v=>v.seq===b.seq);
+          return saved&&(saved.commentarySource==="ai"||saved.commentaryStatus==="failed")?saved:b;
+        })}));
+      }catch{if(!closed&&ws===socket)socket.close()}
+    }
     function retry(){
       clearTimeout(watchdog);
       if(closed)return;
@@ -43,6 +57,7 @@ function useMatch() {
         const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+
           "/ws?matchId=demo&since="+cursor);
         ws=socket;
+        let restored=false;
         const arm=()=>{clearTimeout(watchdog); watchdog=setTimeout(()=>socket.close(),12000)};
         arm();
         socket.onclose=retry;
@@ -51,18 +66,30 @@ function useMatch() {
           arm();
           const e=JSON.parse(data);
           if(e.type==="error"){cursor=undefined;socket.close();return}
+          if(e.type==="commentary"){
+            const fields={commentary:e.text,commentarySource:e.source,commentaryStatus:e.status};
+            if(cursor!==undefined&&e.seq>cursor){
+              pending.set(e.seq,fields);
+              if(pending.size>128)pending.delete(pending.keys().next().value!);
+            }
+            setMatch(old=>old&&({...old,recentBalls:old.recentBalls.map(b=>b.seq===e.seq?{...b,...fields}:b)}));
+            return;
+          }
           if(e.type==="chat"){setChat(prev=>mergeMessages(prev,[e.message]).slice(-100));return}
           if(e.type==="leaderboard"){setUpdate(e);return}
           if(e.type==="heartbeat"){
             if(e.lastSeq!==cursor){socket.close();return}
+            if(!restored){restored=true;void restore(socket)}
             failures=0;
             setStatus("Live");
           }
           if(e.type!=="ball" || cursor===undefined || e.seq<=cursor)return;
           if(e.seq!==cursor+1){socket.close();return}
           cursor=e.seq;
+          const ball={...e,...pending.get(e.seq)};
+          pending.delete(e.seq);
           setMatch(old=>old && ({...old,score:e.score,gameNumber:e.gameNumber,innings:e.innings,
-            status:e.status,result:e.result,predictionWindow:e.predictionWindow,lastSeq:e.seq,recentBalls:[...old.recentBalls.slice(-11),e]}));
+            status:e.status,result:e.result,predictionWindow:e.predictionWindow,lastSeq:e.seq,recentBalls:[...old.recentBalls.slice(-11),ball]}));
         };
       }catch{retry()}
     }
@@ -122,7 +149,10 @@ export default function Home(){
         {!last && <p>Waiting for the first delivery</p>}
         {balls.slice().reverse().map(b=><div className="row" key={b.seq}>
           <small>{b.over-1}.{b.ballInOver}</small>{chip(b)}
-          <div><b>{b.bowler} to {b.batter}</b><div>{b.commentary}</div></div>
+          <div><b>{b.bowler} to {b.batter}</b><div>{b.commentary}</div>
+            <small className="source" data-ai={b.commentarySource==="ai"}>
+              {b.commentarySource==="ai"?"AI commentary":b.commentaryStatus==="failed"?"Fallback · AI unavailable":"Fallback · AI pending"}
+            </small></div>
         </div>)}
       </article>
     </>}

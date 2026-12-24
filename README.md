@@ -1,6 +1,16 @@
-# Krikbuzz Live | Phase 4
+# Krikbuzz Live | Phase 5
 
 The public T20 scoreboard is available at / and /matches/demo. It shows a simulated match, the most recent deliveries and connection state. It uses committed score snapshots, native WebSockets and an ordered replay cursor. See [Phase 1 evidence](docs/11_PHASE1.md) and [Phase 2 verification](docs/12_PHASE2.md).
+
+## Phase 5 commentary and Ask the Match
+
+From the repository root, run `docker compose --profile ai up -d --build` to start the full match centre with continuous commentary. Standard Compose startup leaves the commentary worker off. Ask is available in both modes. Keep provider settings in the ignored .env. Configure Gemini with LLM_PROVIDER, LLM_MODEL and LLM_API_KEY. For optional failover set GROQ_PROVIDER=groq, GROQ_MODEL and GROQ_API_KEY.
+
+The worker uses provider quota for new deliveries and pending jobs from older games. At a 2.5-second interval the simulator adds about 24 jobs per minute. Check provider limits before enabling it. Pause inference with `docker compose --profile ai stop commentary`. Stop the whole stack with `docker compose --profile ai stop`.
+
+Open /matches/demo and try “Who is the top scorer?”, “Last completed over”, “Game 1 innings 1 score” or “Last five deliveries”. Answers include the game and source sequence. The API can answer supported questions directly when providers are unavailable. Each delivery starts with a factual fallback and updates in place when verified commentary arrives.
+
+Run `./infrastructure/verify-phase5.ps1 -LiveProvider` for prior regression checks and a small live sample in a disposable database. Omit the switch for deterministic tests. See [Phase 5 verification](docs/15_PHASE5.md) for coverage, limits and pending checks.
 
 ## Phase 4 moderated fan chat
 
@@ -74,4 +84,4 @@ The integration runner creates a uniquely named temporary database on the local 
 - BALL_INTERVAL_SECONDS defaults to 2.5 and must be positive and below 3. Use the default for testing. The simulator holds a session advisory lock, locks the demo row per transaction, and uses monotonic scheduling. Compose restarts the worker if its session fails.
 - ADMIN_EMAIL and ADMIN_PASSWORD are optional together. Supply at least 12 password characters for initial admin seeding. Existing credentials are never replaced. Fans can register through the match page.
 - The migration job runs `alembic upgrade head` and `python -m app.store` from backend. The worker runs `python -m app.simulator`. The API runs `uvicorn app.main:app --host 0.0.0.0 --port 8000` inside its container.
-- Each delivery saves a fallback line, pending outbox event and commentary job. Scoring works without provider keys. The publisher handles the outbox. AI jobs accumulate until the commentary worker is implemented. Stop the stack when unused.
+- Each delivery saves a fallback line, pending outbox event and commentary job. Scoring works without provider keys. The publisher handles the outbox. Jobs remain pending while the commentary worker is disabled or unconfigured. Stop the stack when unused.

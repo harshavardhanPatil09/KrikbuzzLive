@@ -9,6 +9,7 @@ from app.reads import router
 from app.realtime import lifespan, socket
 from app.accounts import router as accounts
 from app.chat import router as chat
+from app.ai.ask import router as ask
 from fastapi.exceptions import RequestValidationError
 
 redis_url()
@@ -17,6 +18,7 @@ app.state.engine = database()
 app.include_router(router)
 app.include_router(accounts)
 app.include_router(chat)
+app.include_router(ask)
 app.websocket("/ws")(socket)
 
 
