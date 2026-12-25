@@ -11,3 +11,4 @@ node_modules/
 .pg-test-*
 *.tsbuildinfo
 frontend/next-env.d.ts
+docs/*PHASE*.md
