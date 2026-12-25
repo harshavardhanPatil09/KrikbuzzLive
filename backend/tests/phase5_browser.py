@@ -40,7 +40,7 @@ def check_browser(engine):
                 time.sleep(.1)
             assert server.started
             subprocess.run(["node","browser-check.cjs"],cwd=root/"frontend",check=True,
-                env=dict(os.environ,KRIK_ASK_TEST="1",NEXT_TELEMETRY_DISABLED="1"),timeout=110)
+                env=dict(os.environ,KRIK_ASK_TEST="1",NEXT_TELEMETRY_DISABLED="1"),timeout=240 if os.getenv("KRIK_PHASE6") else 110)
             if os.getenv("KRIK_LOAD")=="1":
                 subprocess.run(["node","load-tests/baseline.mjs","http://127.0.0.1:8517"],
                                cwd=root,check=True,timeout=150)

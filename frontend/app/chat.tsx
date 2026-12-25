@@ -119,6 +119,6 @@ export default function Chat({token,live,incoming,expired}:{
         {pending?"Checking…":!live?"Reconnecting":cooldown?"Wait "+cooldown+"s":"Send"}</button></div>
       <small>Messages are reviewed by AI before posting. Avoid personal information.</small>
       <div aria-live="polite">{feedback}</div>
-    </form>:<small>Sign in above to join the conversation.</small>}
+    </form>:<small>Sign in to join the conversation.</small>}
   </section>
 }

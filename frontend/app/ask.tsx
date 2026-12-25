@@ -1,10 +1,12 @@
 "use client";
+import {useAccount} from "./session";
 import {useState} from "react";
 
 type Reply={answer:string;asOfSeq:number;gameNumber:number;source:string;tool:string};
 const examples=["Who is the top scorer?","Last completed over","How many boundaries?","Chase status"];
 
 export default function Ask({token}:{token?:string}){
+  const {expire}=useAccount();
   const [question,setQuestion]=useState("");
   const [busy,setBusy]=useState(false);
   const [reply,setReply]=useState<Reply>();
@@ -18,7 +20,7 @@ export default function Ask({token}:{token?:string}){
       const r=await fetch("/api/matches/demo/ask",{method:"POST",headers,
         body:JSON.stringify({question:q}),signal:AbortSignal.timeout(35000)});
       if(r.status===429){setError("Please wait "+(r.headers.get("Retry-After")||60)+" seconds before asking again.");return}
-      if(r.status===401){setError("Session expired. Sign in again or sign out to ask as a guest.");return}
+      if(r.status===401){expire();setError("Session expired. Ask again as a guest.");return}
       if(!r.ok)throw Error();
       setReply(await r.json());
     }catch{setError("Match data unavailable. Please try again.")}
@@ -37,8 +39,8 @@ export default function Ask({token}:{token?:string}){
     </form>
     <div aria-live="polite">{busy?"Checking the match record…":error}
       {reply&&<><p>{reply.answer}</p>
-        <small>Game {reply.gameNumber} · As of #{reply.asOfSeq}
-        {reply.source==="rules"&&reply.tool!=="refuse"?" · Direct lookup":""}</small></>}
+        <small>Game {reply.gameNumber} / As of #{reply.asOfSeq}
+        {reply.source==="rules"&&reply.tool!=="refuse"?" / Direct lookup":""}</small></>}
     </div>
   </section>
 }

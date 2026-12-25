@@ -2,6 +2,7 @@
 import asyncio
 import json
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 from unittest.mock import patch
@@ -21,6 +22,17 @@ from tests.test_moderation import service, response
 from tests.phase4 import account
 
 BASE = "/api/matches/demo"
+
+
+def close_stream(ws):
+    # Let the server detach this suite's sole peer before TestClient cancels it.
+    ws.close()
+    for _ in range(200):
+        if not app.state.hub.peers:
+            return
+        time.sleep(.01)
+    raise AssertionError("WebSocket peer remained connected after close")
+
 
 
 def model(req):
@@ -76,12 +88,14 @@ def check(engine):
             task.result(timeout=10)
             event=ws.receive_json()
             assert event["type"]=="commentary" and event["seq"]==1 and event["source"]=="ai",event
+            close_stream(ws)
         first=client.get(BASE+"/balls?since=0").json()["balls"][0]
         assert first["commentary"]==event["text"] and first["commentarySource"]=="ai"
         with client.websocket_connect("/ws?matchId=demo&since=0") as ws:
             assert ws.receive_json()==first
             assert ws.receive_json()["seq"]==2
             assert ws.receive_json()["lastSeq"]==2
+            close_stream(ws)
         old,_=worker.claim(engine)
         assert worker.claim(engine) is None
         with engine.begin() as c:
@@ -177,6 +191,9 @@ if __name__=="__main__":
     check(engine)
     if os.getenv("KRIK_LIVE_PROVIDER")=="1":
         asyncio.run(live(engine))
-    if os.getenv("KRIK_BROWSER")=="1":
+    if os.getenv("KRIK_PHASE6")=="1":
+        from tests.phase6 import exercise
+        exercise(engine)
+    elif os.getenv("KRIK_BROWSER")=="1":
         from tests.phase5_browser import check_browser
         check_browser(engine)

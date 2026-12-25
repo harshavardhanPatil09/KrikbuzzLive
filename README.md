@@ -1,6 +1,12 @@
-# Krikbuzz Live | Phase 5
+# Krikbuzz Live | Phase 6
 
 The public T20 scoreboard is available at / and /matches/demo. It shows a simulated match, the most recent deliveries and connection state. It uses committed score snapshots, native WebSockets and an ordered replay cursor. See [Phase 1 evidence](docs/11_PHASE1.md) and [Phase 2 verification](docs/12_PHASE2.md).
+
+## Phase 6 match centre
+
+Open [the local match centre](http://localhost:8080/matches/demo) after starting Compose. The mobile panel links jump to commentary, scorecard, predictions, rankings, chat and Ask. On desktop the same match fills three columns. Pause commentary to read older deliveries while the score continues to update.
+
+Use /signup or /login for fan features. Session tokens stay in memory during client navigation. Reloading requires signing in again. See /profile for picks and accuracy. The /admin page checks the signed-in role with the server before showing simulator controls. See [Phase 6 verification](docs/16_PHASE6.md) for the test setup and limitations.
 
 ## Phase 5 commentary and Ask the Match
 
@@ -85,3 +91,24 @@ The integration runner creates a uniquely named temporary database on the local 
 - ADMIN_EMAIL and ADMIN_PASSWORD are optional together. Supply at least 12 password characters for initial admin seeding. Existing credentials are never replaced. Fans can register through the match page.
 - The migration job runs `alembic upgrade head` and `python -m app.store` from backend. The worker runs `python -m app.simulator`. The API runs `uvicorn app.main:app --host 0.0.0.0 --port 8000` inside its container.
 - Each delivery saves a fallback line, pending outbox event and commentary job. Scoring works without provider keys. The publisher handles the outbox. Jobs remain pending while the commentary worker is disabled or unconfigured. Stop the stack when unused.
+
+
+## Reading order
+| File | Purpose |
+|---|---|
+| AGENTS.md | Persistent agent operating rules / definition of done |
+| MASTER_BUILD_PROMPT.md | Copy-ready initial implementation instruction |
+| docs/01_REQUIREMENTS.md | Competition brief, priorities, explicit design decisions |
+| docs/02_ARCHITECTURE.md | System and runtime design, persistence and recovery |
+| docs/03_CRICKET_ENGINE.md | Deterministic score rules, simulation lifecycle, predictions |
+| docs/04_DATABASE.md | Logical schema, constraints, indexes and transactions |
+| docs/05_API_REALTIME.md | HTTP and WS protocols, errors, replay and auth |
+| contracts/openapi.json | Machine-readable HTTP contract, proposed extensions noted in description |
+| docs/06_AI_AND_SECURITY.md | AI grounding, moderation, commentary and threat controls |
+| docs/07_FRONTEND_UX.md | Pages, state, responsive design and accessibility |
+| docs/08_IMPLEMENTATION_PLAN.md | Repo structure, milestones, deployment and operations |
+| docs/09_TEST_AND_ACCEPTANCE.md | Test cases, evaluation mapping, evidence, demo |
+| docs/10_DECISIONS_AND_RISKS.md | Assumptions, risks, open decisions and scale walkthrough |
+
+## Authority and scope
+The competition brief is authoritative; selected implementation defaults are clearly labeled. No external live cricket API is required. Demo data represents simulated matches, not actual match results. No specific platform, LLM model or hosting plan is assumed available. All latency and coverage thresholds in this package are targets until measured.

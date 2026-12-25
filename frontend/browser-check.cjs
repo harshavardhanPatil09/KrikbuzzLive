@@ -31,7 +31,7 @@ async function check(){
   await new Promise(ok=>server.listen(3117,'127.0.0.1',ok));
   const browser=await chromium.launch({channel:'chrome',headless:true});
   try{
-    for(const width of [320,390,1280]){
+    for(const width of [320,375,390,768,1280]){
       const page=await browser.newPage({viewport:{width,height:850}});
       page.setDefaultTimeout(12000);
       await page.goto('http://127.0.0.1:3117');
@@ -41,6 +41,7 @@ async function check(){
       await page.waitForFunction(text=>document.querySelector('.row')?.innerText!==text,before);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       console.log(width,await page.locator('h1').innerText(),await page.locator('.score').innerText());
+      if(process.env.KRIK_PHASE6)await require("./phase6-check.cjs")(page,width,assert);
       if(process.env.KRIK_ASK_TEST){
         const panel=page.getByRole("region",{name:"Ask the Match"});
         await panel.getByRole("button",{name:"Who is the top scorer?"}).click();
@@ -74,7 +75,7 @@ async function check(){
         await page.getByLabel("Email").fill(require("node:crypto").randomUUID()+"@example.org");
         await page.getByLabel("Password").fill(secret);
         await page.getByRole("button",{name:"Create account"}).click();
-        await page.getByRole("button",{name:"6-10"}).click();
+        await page.getByRole("radio",{name:"6-10"}).click();
         await page.getByRole("button",{name:"Submit prediction"}).click();
         await page.getByText(/Your pick is 6-10/).waitFor();
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

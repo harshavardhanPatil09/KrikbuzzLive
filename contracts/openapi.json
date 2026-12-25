@@ -1561,6 +1561,18 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "actualBucket": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "0-5",
+              "6-10",
+              "11+",
+              null
+            ]
           }
         },
         "required": [
@@ -1780,6 +1792,24 @@
                 }
               }
             }
+          },
+          "striker": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Zero-based roster index when live"
+          },
+          "bowler": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Zero-based roster index when live"
           }
         },
         "required": [

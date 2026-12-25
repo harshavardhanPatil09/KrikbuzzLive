@@ -1,111 +1,97 @@
 "use client";
-
+import Link from "next/link";
 import Ask from "./ask";
 import Chat, {ChatMessage} from "./chat";
-import {FormEvent, useEffect, useState} from "react";
+import {FormEvent,useEffect,useState} from "react";
+import {base,useAccount} from "./session";
 
 export type WindowInfo = {gameNumber:number; innings:number; over:number} | null;
 export type Rank = {rank:number; userId:string; name:string; points:number; correctPredictions:number};
-type Session = {token:string; user:{name:string; id:string; role:string}};
-type Pick = NonNullable<WindowInfo> & {bucket:string; points:number|null; status:string};
-const base="/api/matches/demo";
+export type Pick = NonNullable<WindowInfo> & {id:string;bucket:string;actualBucket?:string; points:number|null; status:string};
 const choices=["0-5","6-10","11+"];
 
 export default function Fans({game,target,live,update,chat}:{
   chat:ChatMessage[];game:number;target:WindowInfo;live:boolean;update?:{gameNumber:number;leaderboard:Rank[]}
 }){
-  const [auth,setAuth]=useState<Session>();
-  const [signup,setSignup]=useState(false);
+  const {auth,request,expire}=useAccount();
   const [message,setMessage]=useState("");
   const [waiting,setWaiting]=useState(false);
   const [picks,setPicks]=useState<Pick[]>([]);
-  const [board,setBoard]=useState<Rank[]>([]);
+  const [board,setBoard]=useState<Rank[]>();
   const [bucket,setBucket]=useState("");
   const [version,refresh]=useState(0);
+  const [error,fail]=useState(false);
   const over=target?.over, innings=target?.innings;
-
-  useEffect(()=>{setBucket("");setMessage("")},[game,innings,over]);
-  useEffect(()=>{setBoard([])},[game]);
+  useEffect(()=>{setBucket("");setMessage("")},[game,innings,over,auth]);
+  useEffect(()=>{setPicks([])},[auth]);
+  useEffect(()=>{setBoard(undefined)},[game]);
   useEffect(()=>{
     const controller=new AbortController();
     const signal=controller.signal;
     if(update?.gameNumber===game)setBoard(update.leaderboard);
     async function sync(){
-      const result=await fetch(base+"/leaderboard?gameNumber="+game,{signal,cache:"no-store"});
+      const result=await request(base+"/leaderboard?gameNumber="+game,{signal});
       if(!result.ok)throw Error();
       const ranks=await result.json();
-      if(!signal.aborted)setBoard(ranks.leaderboard);
+      if(!signal.aborted){setBoard(ranks.leaderboard);fail(false)}
       if(!auth)return;
-      const history=await fetch(base+"/predictions/me",{signal,cache:"no-store",
-        headers:{Authorization:"Bearer "+auth.token}});
-      if(history.status===401){setAuth(undefined);setPicks([]);setMessage("Session expired. Sign in again.");return}
+      const history=await request(base+"/predictions/me",{signal});
       if(!history.ok)throw Error();
       const data=await history.json();
       if(!signal.aborted)setPicks(data.predictions);
     }
-    sync().catch(()=>{if(!signal.aborted)setMessage("Could not refresh rankings or picks.")});
+    sync().catch(()=>{if(!signal.aborted)fail(true)});
     return ()=>controller.abort();
-  },[game,innings,over,auth,live,update,version]);
+  },[game,innings,over,auth,live,update,version,request]);
 
-  async function submit(e:FormEvent<HTMLFormElement>){
+  async function submit(e:FormEvent){
     e.preventDefault();
-    if(waiting)return;
-    const data=Object.fromEntries(new FormData(e.currentTarget));
-    const headers:Record<string,string>={"Content-Type":"application/json"};
-    let url="/api/auth/"+(signup?"signup":"login");
-    if(auth){
-      if(!target||!bucket||!live)return;
-      url=base+"/predictions";
-      headers.Authorization="Bearer "+auth.token;
-      headers["X-Game-Number"]=String(game);
-    }
+    if(!auth||waiting||!target||!bucket||!live)return;
     setWaiting(true);setMessage("");
     try{
-      const res=await fetch(url,{method:"POST",headers,
-        body:JSON.stringify(auth?{innings,over,bucket}:data)});
-      const value=await res.json();
-      if(!res.ok){
-        if(auth&&res.status===401){setAuth(undefined);setPicks([])}
-        if(auth&&res.status===409)refresh(n=>n+1);
-        setMessage(typeof value.detail==="string"?value.detail:"Check your details and try again.");
-      }else if(auth){
-        refresh(n=>n+1);
-        setMessage("Prediction saved for over "+over+".");
-      }else setAuth(value);
-    }catch{setMessage("Connection unavailable. Please retry.")}
-    finally{setWaiting(false)}
+      const res=await request(base+"/predictions",{method:"POST",headers:{
+        "Content-Type":"application/json","X-Game-Number":String(game)},
+        body:JSON.stringify({innings,over,bucket})});
+      if(res.status===409){setMessage("Window closed or already picked. Check your picks.");return}
+      if(!res.ok)throw Error();
+      setMessage("Prediction saved for over "+over);
+    }catch{setMessage("Unable to confirm. Check your profile before retrying.")}
+    finally{refresh(n=>n+1);setWaiting(false)}
   }
   const pick=picks.find(p=>p.gameNumber===game&&p.innings===innings&&p.over===over);
-  return <><section className="fans">
-    <div className="title"><h2>Predict the over</h2>
-      {auth&&<button disabled={waiting} onClick={()=>{setAuth(undefined);setPicks([]);setMessage("");setBucket("")}}>Sign out</button>}</div>
-    {!auth?<form onSubmit={submit} key={signup?"signup":"login"}>
-      <small>Sign in to chat, predict runs and earn virtual points.</small>
-      {signup&&<input name="name" aria-label="Display name" placeholder="Display name" maxLength={80} required/>}
-      <input name="email" aria-label="Email" placeholder="Email" type="email" autoComplete="email" required/>
-      <input name="password" aria-label="Password" placeholder="Password" type="password" minLength={8}
-        maxLength={256} autoComplete={signup?"new-password":"current-password"} required/>
-      <div className="actions"><button disabled={waiting} className="confirm">{signup?"Create account":"Sign in"}</button>
-      <button type="button" disabled={waiting} onClick={()=>{setSignup(!signup);setMessage("")}}>{signup?"Back to sign in":"Sign up"}</button></div>
-    </form>:<form onSubmit={submit}>
-      <small>Signed in as {auth.user.name}</small>
-      {!target?<p>Predictions closed for this innings.</p>:pick?
-        <p>Over {over} · Your pick is {pick.bucket} runs</p>:
-        <><b>How many runs in over {over}?</b>
-          <div className="actions">{choices.map(v=><button type="button" key={v} aria-pressed={bucket===v}
-            onClick={()=>setBucket(v)} disabled={waiting||!live}>{v}</button>)}</div>
-          <small>10 points for an exact range, 3 for an adjacent range.</small>
-          <button className="confirm" disabled={waiting||!live||!bucket}>{live?"Submit prediction":"Waiting for live feed"}</button></>}
-      {picks.length>0&&<details><summary>My predictions ({picks.length})</summary>
-        {picks.map(p=><p key={[p.gameNumber,p.innings,p.over].join("-")}>Game {p.gameNumber} · Innings {p.innings} · Over {p.over} · {p.bucket} · {p.status==="settled"?p.points+" pts":p.status}</p>)}</details>}
-    </form>}
-    <div aria-live="polite">{message}</div>
-    <h2>Leaderboard</h2>
-    {!board.length?<small>Rankings appear after the first prediction settles.</small>:
-      board.map(r=><div className="standing" key={r.userId}><span>{r.rank}. {r.name}{auth?.user.id===r.userId?" (you)":""}</span><b>{r.points} pts</b></div>)}
-  </section>
-  <Ask token={auth?.token}/>
-  <Chat key={auth?.token?"member":"guest"} token={auth?.token} live={live} incoming={chat}
-    expired={()=>{setAuth(undefined);setPicks([]);setMessage("Session expired. Sign in again.")}}/>
+  const latest=picks.find(p=>p.gameNumber===game&&p.status==="settled");
+  const mine=board?.find(r=>r.userId===auth?.user.id);
+  return <>
+    <div className="right"><section id="predict" className="panel predict">
+      <div className="title"><h2>Predict the over</h2><small>10 pts exact</small></div>
+      {!target?<p>Prediction window closed</p>:pick?<p>Your pick is {pick.bucket} for over {over}</p>:
+        <form onSubmit={submit}>
+          <fieldset disabled={waiting||!live}>
+            <legend>How many runs in over {over}?</legend>
+            <div className="options">{choices.map(c=><label key={c}>
+              <input type="radio" name="bucket" value={c} checked={bucket===c} onChange={()=>setBucket(c)}/>{c}
+            </label>)}</div>
+          </fieldset>
+          {auth?<button className="primary" disabled={waiting||!bucket||!live}>
+            {waiting?"Saving…":live?"Submit prediction":"Waiting for live play"}</button>:
+            <Link href="/login" className="primary">Sign in to predict</Link>}
+        </form>}
+      <small>3 pts for an adjacent range. Virtual points only.</small>
+      <div role="status">{message}</div>
+      {latest&&<p>Over {latest.over} / Pick {latest.bucket} / Actual {latest.actualBucket} / {latest.points} pts</p>}
+      {error&&<button onClick={()=>refresh(n=>n+1)}>Retry picks and standings</button>}
+    </section>
+    <div className="side" id="social">
+      <div id="chat"><Chat key={auth?.user.id??"guest"} token={auth?.token} live={live} incoming={chat} expired={expire}/></div>
+      <div id="ask"><Ask token={auth?.token}/></div>
+    </div></div>
+    <section className="panel ranks" id="ranks">
+      <div className="title"><h2>Leaderboard</h2><small>Game {game}</small></div>
+      {mine&&<p>Your rank is #{mine.rank}</p>}
+      {!board?<small>{error?"Rankings unavailable":"Loading rankings…"}</small>:!board.length?<p>Standings appear when the first picks settle.</p>:
+      <div className="tablebox"><table><thead><tr><th>Fan</th><th>Exact</th><th>Pts</th></tr></thead>
+        <tbody>{board.map(r=><tr key={r.userId} className={r===mine?"mine":""}><th scope="row">{r.rank}. {r.name}</th>
+          <td>{r.correctPredictions}</td><td>{r.points}</td></tr>)}</tbody></table></div>}
+    </section>
   </>
 }

@@ -88,7 +88,9 @@ def scorecard(request: Request, id: str):
     with view(request.app.state.engine) as c:
         high, s = match(c, id)
         result = dict(matchId=id, gameNumber=s["game"], innings=s["innings"],
-                      asOfSeq=high, score=snapshot(s))
+                      asOfSeq=high, score=snapshot(s),
+                      striker=s["striker"] if s["status"]=="live" else None,
+                      bowler=s["bowler"] if s["status"]=="live" else None)
         for key, team in (("batting", s["innings"]), ("bowling", 3-s["innings"])):
             result[key] = [dict(playerId=str(pid), name=name, **s[key][slot])
                            for pid, name, slot in c.execute(text("""

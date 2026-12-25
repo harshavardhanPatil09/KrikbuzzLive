@@ -111,6 +111,7 @@ def check(engine):
         post(path,{**pick,"over":5},fan,201)
         play("W","W","W")
         history = client.get(path+"/me",headers=fan).json()["predictions"]
+        assert [p["actualBucket"] for p in history] == [None,"0-5","6-10"]
         assert [(p["status"],p["points"]) for p in history]==[("void",0),("settled",10),("settled",10)]
         assert client.get(root+"/leaderboard").json()["leaderboard"][0]["points"]==20
         play("6","Wd","0")

@@ -33,10 +33,11 @@ def award(bucket, runs):
 def entry(row):
     return dict(id=str(row.id), userId=str(row.user_id), matchId=row.match_id,
                 gameNumber=row.game_number, innings=row.innings, over=row.number,
-                bucket=row.bucket, status=row.status, points=row.points, createdAt=row.created_at)
+                bucket=row.bucket, actualBucket=BUCKETS[bucket_index(row.runs)] if row.status=="settled" else None,
+                status=row.status, points=row.points, createdAt=row.created_at)
 
 
-HISTORY = """SELECT p.*, o.match_id,o.game_number,o.innings,o.number FROM predictions p
+HISTORY = """SELECT p.*, o.match_id,o.game_number,o.innings,o.number,o.runs FROM predictions p
              JOIN overs o ON p.over_id=o.id WHERE p.user_id=:uid AND o.match_id=:mid"""
 
 
