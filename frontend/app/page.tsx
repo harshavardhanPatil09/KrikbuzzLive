@@ -75,7 +75,8 @@ function Feed({balls}:{balls:Ball[]}){
     <div className="stream" tabIndex={0} role="region" aria-label="Commentary, newest first" ref={list}
       onScroll={e=>{if(!paused&&e.currentTarget.scrollTop>60)freeze(balls)}}>
       {!rows.length&&<p>Waiting for the first delivery</p>}
-      {rows.map(b=><div className="row" key={b.seq} data-seq={b.seq}>
+      {rows.map(b=><div className="row" key={b.seq} data-seq={b.seq}
+        data-outcome={b.isWicket?"W":b.extraType==="wide"?"Wd":b.extraType==="no_ball"?"Nb":String(b.totalRuns)}>
         <small>{b.over-1}.{b.ballInOver}</small>{chip(b)}
         <div>{(b.gameNumber!==balls.at(-1)?.gameNumber||b.innings!==balls.at(-1)?.innings)&&<div><small>Game {b.gameNumber} / Innings {b.innings}</small></div>}<b>{b.bowler} to {b.batter}</b><div>{b.commentary}</div>
         <small className="source" data-ai={b.commentarySource==="ai"}>
@@ -151,6 +152,10 @@ function Dashboard({m,status,children}:{m:Match;status:string;children:React.Rea
       </aside>
       {children}
     </div>
+    <a className="ask-fab" href="#ask">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+      Ask the match
+    </a>
   </>
 }
 

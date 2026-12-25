@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
-import {createContext,useContext,useCallback,useState,FormEvent,ReactNode} from "react";
+import {createContext,useContext,useCallback,useEffect,useState,FormEvent,ReactNode} from "react";
 
 type User={id:string;name:string;email:string;role:string};
 type Session={user:User;token:string};
@@ -9,6 +9,27 @@ type Account={auth?:Session;start:(s:Session)=>void;expire:()=>void;request:(url
 const Context=createContext<Account|null>(null);
 export function useAccount(){return useContext(Context)!}
 export const base="/api/matches/demo";
+
+function ThemeToggle(){
+  const [dark,setDark]=useState(false);
+  useEffect(()=>{
+    const saved=document.documentElement.dataset.theme;
+    const isDark=saved?saved==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;
+    setDark(isDark);
+  },[]);
+  function toggle(){
+    const next=dark?"light":"dark";
+    document.documentElement.dataset.theme=next;
+    try{localStorage.setItem("krikbuzz-theme",next)}catch{}
+    setDark(next==="dark");
+  }
+  return <button type="button" className="theme-toggle" onClick={toggle}
+    aria-label={dark?"Switch to light mode":"Switch to dark mode"} aria-pressed={dark}>
+    {dark?<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>:
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>}
+    <span>{dark?"Light":"Dark"}</span>
+  </button>;
+}
 
 export function Shell({children}:{children:ReactNode}){
   const path=usePathname();
@@ -39,7 +60,7 @@ export function Shell({children}:{children:ReactNode}){
         <Link href="/matches/demo" aria-current={path==="/matches/demo"?"page":undefined}>Match centre</Link>
         {auth?.user.role==="admin"&&<Link href="/admin">Admin</Link>}
       </nav>
-      <div className="account">{auth?<><Link href="/profile">Profile</Link><button onClick={()=>{start(undefined);router.replace("/")}}>Sign out</button></>:
+      <div className="account"><ThemeToggle/>{auth?<><Link href="/profile">Profile</Link><button onClick={()=>{start(undefined);router.replace("/")}}>Sign out</button></>:
         <><Link href="/login">Sign in</Link><button className="primary" onClick={()=>router.push("/signup")}>Sign up</button></>}</div>
     </div></header>
     <div role="status" className="notice">{notice}</div>
