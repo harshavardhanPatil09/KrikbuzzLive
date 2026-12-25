@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import text
 from app.scoring import snapshot
 from app.predictions import window
+from app.ai.summary import get_summary
 
 router = APIRouter()
 PAGE = 256
@@ -97,3 +98,13 @@ def scorecard(request: Request, id: str):
                            SELECT id,name,slot FROM players WHERE team_id=:team ORDER BY slot"""),
                            dict(team=team))]
         return result
+
+
+@router.get("/api/matches/{id}/summary")
+def summary(request: Request, id: str,
+            gameNumber: int | None = Query(None, ge=1),
+            innings: int | None = Query(None, ge=1, le=2)):
+    data = get_summary(request.app.state.engine, id, gameNumber, innings)
+    if data is None:
+        raise HTTPException(404, "Unknown match")
+    return data
