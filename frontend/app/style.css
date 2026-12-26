@@ -683,6 +683,19 @@ textarea{resize:vertical;min-height:76px}
   padding:12px;
   border-radius:var(--r-card);
 }
+.ask-actions{display:flex;gap:8px}
+.ask-actions .confirm{flex:1}
+.mic-btn{
+  background:var(--surface-low);
+  border-color:var(--outline-variant);
+  color:var(--on-surface);
+  min-width:88px;
+}
+.mic-btn[aria-pressed="true"]{
+  background:var(--primary);
+  border-color:var(--primary);
+  color:var(--on-primary);
+}
 
 /* Auth / Profile / Admin single panels */
 .single,.profile{

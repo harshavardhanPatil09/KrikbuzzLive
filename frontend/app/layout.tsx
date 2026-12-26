@@ -1,7 +1,11 @@
 import "./style.css";
 import {Shell} from "./session";
 
-export const metadata = { title: "Krikbuzz Live | T20 Match Centre" };
+export const metadata = {
+  title: "Krikbuzz Live | T20 Match Centre",
+  manifest: "/manifest.json",
+  icons: { icon: "/icon.svg" },
+};
 export const viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fff8f6" },
@@ -15,7 +19,7 @@ export default function Layout({children}: {children: React.ReactNode}) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("krikbuzz-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem("krikbuzz-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}})();`,
           }}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
