@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="frontend/public/logo.png" alt="Krikbuzz Live logo" width="420" />
+  <img src="frontend/public/logo-light.png" alt="Krikbuzz Live logo" width="420" />
   <p><strong>Real-time, mobile-first T20 cricket match centre built for sub-second live updates, race-free WebSocket replay, predictions, moderated fan chat, and grounded AI Q&amp;A.</strong></p>
 
   <p>
@@ -57,6 +57,8 @@
 - **Grounded AI Commentary & Ask the Match:** Asynchronous commentary worker with immediate factual fallback provenance (`commentarySource: "fallback" | "ai"`). **Ask the Match** uses 8 allowlisted read-only tools over repeatable-read snapshots with prompt-injection defense and explicit refusals for unsupported questions.
 - **Verified Innings Summaries & Highlights:** Persisted 3-highlight innings summaries via `GET /api/matches/{id}/summary`, rendered in a live **Innings highlights** card with an Innings 1 / Innings 2 switcher.
 - **Fan Pulse & Prediction Streak:** Live prediction streak, exact-hit rate, and settled count (from personal prediction history) plus quick session-local **4 / 6 / W / Pressure** reaction controls.
+- **Runs-per-Over Manhattan Chart & Match Strips:** Interactive over-by-over bar chart with wicket markers, **chase progress bar**, **recent overs strip**, **over-end summary banners**, and **partnership & Fall of Wickets**.
+- **Real Live Cricket News:** Aggregated **BBC Sport** and **ESPNcricinfo** cricket RSS feeds via `GET /api/news` (5-minute cache, real thumbnails, publication times, and direct article links).
 - **Responsive Light & Dark UI:** Next.js 16 + TypeScript match centre with Light and Dark modes, persistent theme toggle, Space Grotesk / Geist / Geist Mono (`tabular-nums`), per-outcome delivery cards, keyboard navigation, and responsive layouts (`320–1280+px`).
 - **Offline PWA Scorecard:** Web App Manifest + Service Worker caching only static shell assets and the last public match snapshot (never auth, predictions, chat, or WebSockets).
 - **Voice Ask the Match:** Browser-native Web Speech API input for **Ask the Match** with transcript review before sending and clean text fallback.
@@ -156,6 +158,7 @@ docker compose down
 | `GET /api/push/config` | Public | Report whether Web Push VAPID keys are configured and expose the public key |
 | `POST /api/matches/{id}/push/subscribe` | Public | Register a consented HTTPS/loopback push subscription |
 | `DELETE /api/matches/{id}/push/subscribe` | Public | Remove a push subscription |
+| `GET /api/news?limit=8` | Public | Real live cricket news from BBC Sport & ESPNcricinfo RSS feeds (5-min cache) |
 | `WS /ws?matchId=demo&since=N` | Public | Native RFC WebSocket; top-level `type: "ball"` & integer `seq`, replay before live |
 
 See [contracts/openapi.json](contracts/openapi.json) for the machine-readable HTTP specification.
@@ -166,7 +169,8 @@ See [contracts/openapi.json](contracts/openapi.json) for the machine-readable HT
 
 | Route | Description |
 |---|---|
-| `/` & `/matches/demo` | Live match centre (scoreboard, ball-by-ball, scorecard, predictions, leaderboard, chat, Ask + Voice) |
+| `/` & `/matches/demo` | Live match centre (scoreboard, chase bar, recent overs, commentary with over summaries, scorecard with FoW, Manhattan chart, highlights, fan pulse, predictions, chat, Ask + Voice, wicket alerts, real cricket news) |
+| `/leaderboard` | Dedicated live & historical game rankings with a game switcher |
 | `/login` & `/signup` | Accessible auth forms with password visibility toggle |
 | `/profile` | Personal prediction history and accuracy |
 | `/admin` | Server-authorized admin panel for manual simulation and service readiness |
@@ -234,13 +238,13 @@ KrikbuzzLive/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py, config.py, store.py, scoring.py, simulator.py, publisher.py
-│   │   ├── reads.py, realtime.py, accounts.py, identity.py, predictions.py, chat.py, push.py
+│   │   ├── reads.py, realtime.py, accounts.py, identity.py, predictions.py, chat.py, push.py, news.py
 │   │   └── ai/           # provider, inference, moderation, commentary, ask, match_tools, summary
 │   ├── migrations/       # Alembic v001–v006
 │   └── tests/            # unit, integration, phase3–6 suites
 ├── frontend/
-│   ├── app/              # Next.js 16 routes, live WS hook, Light/Dark Stitch UI
-│   └── public/           # manifest.json, sw.js, icon.png, icon-mark*.png, logo.png
+│   ├── app/              # Next.js 16 routes (/leaderboard, /matches/demo, etc.), live WS hook, Light/Dark UI
+│   └── public/           # manifest.json, sw.js, icon.png, icon-mark*.png, logo*.png, news-*.svg
 ├── contracts/openapi.json
 ├── docs/screenshots/     # UI screenshots embedded above
 ├── infrastructure/       # nginx.conf (api_pool + /_api1, /_api2) & verify*.ps1
@@ -256,5 +260,4 @@ KrikbuzzLive/
 - **Sessions:** Bearer tokens stay in memory for up to 30 minutes (refreshing signs out).
 - **AI provider latency:** External Gemini calls occasionally time out; chat moderation fails closed (`503`), and continuous commentary runs opt-in via `--profile ai`.
 - **Innings summaries:** Currently return verified factual fallback highlights (`status: "verified_fallback"`).
-- **Leaderboard route:** Embedded inside the match centre rather than a standalone `/leaderboard` page.
 - **Web Push delivery:** Subscription persistence, opt-in UI, service worker handler, and deduplication are wired; sending live notifications requires configuring VAPID keys and a push dispatcher.
