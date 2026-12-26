@@ -33,7 +33,7 @@
 
 ## UI Screenshots
 
-> *Live captures of the current **Stitch Live Match Centre** UI running against Docker Compose (`http://127.0.0.1:8080/matches/demo`, 26 Dec 2026) — featuring **Light / Dark mode**, **Voice Ask the Match**, real-time **wicket** updates, and the **Hairline isometric crease**.*
+> *Live captures of the current match centre running against Docker Compose (`http://127.0.0.1:8080/matches/demo`) — featuring **Light / Dark mode**, the **KrikbuzzLive** header logo, **Innings highlights**, **Fan pulse**, and **Voice Ask the Match**.*
 
 ### Desktop Match Centre (`1280px`)
 | Light Mode (Daylight Cream & Terracotta) | Dark Mode (Live Wicket Update) |
@@ -55,7 +55,8 @@
 - **Next-Over Predictions & Leaderboard:** Predict `0-5`, `6-10`, or `11+` runs before an over starts; locks on the first delivery (including wides/no-balls); awards `10` (exact), `3` (adjacent), or `0` (miss) points idempotently with deterministic live rankings.
 - **Moderated Fan Chat:** Atomic Redis rolling-window rate limit (**5 attempts / 10 seconds** → `429`), LLM moderation before persistence or broadcast (English, Hinglish & Marathi tested; abuse → `422`, provider outage fails closed → `503`).
 - **Grounded AI Commentary & Ask the Match:** Asynchronous commentary worker with immediate factual fallback provenance (`commentarySource: "fallback" | "ai"`). **Ask the Match** uses 8 allowlisted read-only tools over repeatable-read snapshots with prompt-injection defense and explicit refusals for unsupported questions.
-- **Verified Innings Summaries:** Persisted 3-highlight innings summaries via `GET /api/matches/{id}/summary` grounded strictly in recorded deliveries.
+- **Verified Innings Summaries & Highlights:** Persisted 3-highlight innings summaries via `GET /api/matches/{id}/summary`, rendered in a live **Innings highlights** card with an Innings 1 / Innings 2 switcher.
+- **Fan Pulse & Prediction Streak:** Live prediction streak, exact-hit rate, and settled count (from personal prediction history) plus quick session-local **4 / 6 / W / Pressure** reaction controls.
 - **Responsive Light & Dark UI:** Next.js 16 + TypeScript match centre with Light and Dark modes, persistent theme toggle, Space Grotesk / Geist / Geist Mono (`tabular-nums`), per-outcome delivery cards, keyboard navigation, and responsive layouts (`320–1280+px`).
 - **Offline PWA Scorecard:** Web App Manifest + Service Worker caching only static shell assets and the last public match snapshot (never auth, predictions, chat, or WebSockets).
 - **Voice Ask the Match:** Browser-native Web Speech API input for **Ask the Match** with transcript review before sending and clean text fallback.
@@ -239,7 +240,7 @@ KrikbuzzLive/
 │   └── tests/            # unit, integration, phase3–6 suites
 ├── frontend/
 │   ├── app/              # Next.js 16 routes, live WS hook, Light/Dark Stitch UI
-│   └── public/           # manifest.json, sw.js, icon.svg, wicket.js
+│   └── public/           # manifest.json, sw.js, icon.png, icon-mark*.png, logo.png
 ├── contracts/openapi.json
 ├── docs/screenshots/     # UI screenshots embedded above
 ├── infrastructure/       # nginx.conf (api_pool + /_api1, /_api2) & verify*.ps1
