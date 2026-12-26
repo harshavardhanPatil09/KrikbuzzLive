@@ -64,6 +64,7 @@ export function Shell({children}:{children:ReactNode}){
       <nav aria-label="Main">
         <Link href="/" aria-current={path==="/"?"page":undefined}>Home</Link>
         <Link href="/matches/demo" aria-current={path==="/matches/demo"?"page":undefined}>Match centre</Link>
+        <Link href="/leaderboard" aria-current={path==="/leaderboard"?"page":undefined}>Leaderboard</Link>
         {auth?.user.role==="admin"&&<Link href="/admin">Admin</Link>}
       </nav>
       <div className="account"><ThemeToggle/>{auth?<><Link href="/profile">Profile</Link><button onClick={()=>{start(undefined);router.replace("/")}}>Sign out</button></>:

@@ -6,6 +6,7 @@ import {Ball,Match,chip,useMatch} from "./live";
 import Fans from "./fans";
 import PushAlerts from "./push";
 import {FanPulse, InningsHighlights} from "./highlights";
+import {ManhattanChart} from "./manhattan";
 import {base} from "./session";
 
 type Player={name:string;balls:number;runs:number;fours:number;sixes:number;out:boolean;wickets:number};
@@ -148,6 +149,7 @@ function Dashboard({m,status,children}:{m:Match;status:string;children:React.Rea
       <nav className="jump" aria-label="Jump to panel">{[["feed","Play"],["card","Card"],["predict","Predict"],["ranks","Ranks"],["chat","Chat"],["ask","Ask"]].map(([id,name])=><a key={id} href={"#"+id}>{name}</a>)}</nav>
       <aside className="left">
         <Scorecard card={stats} error={error} retry={()=>retry(n=>n+1)}/>
+        <ManhattanChart game={m.gameNumber} currentInnings={m.innings} lastSeq={m.lastSeq}/>
         <InningsHighlights game={m.gameNumber} currentInnings={m.innings} lastSeq={m.lastSeq}/>
         <FanPulse game={m.gameNumber}/>
         <PushAlerts/>
