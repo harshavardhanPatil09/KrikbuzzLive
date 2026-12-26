@@ -34,15 +34,15 @@
 
 ## UI Screenshots
 
-> *Captured from the Phase 6 Playwright verification suite (24 Dec 2026) showing real live match state, AI commentary updates, and XSS-escaped fan chat. The latest `master` build additionally ships the **Stitch Live Match Centre** Light/Dark terracotta design system, **PWA offline scorecard**, and **Voice Ask the Match**.*
+> *Live captures of the current **Stitch Live Match Centre** UI running against Docker Compose (`http://127.0.0.1:8080/matches/demo`, 26 Dec 2026) — featuring **Light / Dark mode**, **Voice Ask the Match**, real-time **wicket** updates, and the **Hairline isometric crease**.*
 
 ### Desktop Match Centre (`1280px`)
-| Live Scoreboard, Scorecard & Commentary | Authenticated Fan Chat, Predictions & Ask |
+| Light Mode (Daylight Cream & Terracotta) | Dark Mode (Live Wicket Update) |
 | :---: | :---: |
-| ![Desktop Match Centre](docs/screenshots/desktop-match.png) | ![Desktop Fan Chat and Predictions](docs/screenshots/desktop-fan-chat.png) |
+| ![Desktop Match Centre Light Mode](docs/screenshots/desktop-match.png) | ![Desktop Match Centre Dark Mode](docs/screenshots/desktop-dark.png) |
 
 ### Mobile Match Centre (`390px`)
-| Live Score & Ball-by-Ball Feed | Ask the Match (Grounded Q&amp;A) |
+| Live Score, Segmented Tabs & Ball Feed | Ask the Match (Grounded Answer + Voice) |
 | :---: | :---: |
 | ![Mobile Match Centre](docs/screenshots/mobile-match.png) | ![Mobile Ask the Match](docs/screenshots/mobile-ask.png) |
 
