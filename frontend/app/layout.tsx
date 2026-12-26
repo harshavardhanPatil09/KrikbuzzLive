@@ -2,7 +2,7 @@ import "./style.css";
 import {Shell} from "./session";
 
 export const metadata = {
-  title: "Krikbuzz Live | T20 Match Centre",
+  title: "Krikbuzz Live | Live Cricket Match Centre",
   manifest: "/manifest.json",
   icons: { icon: "/icon.png", apple: "/icon.png" },
 };

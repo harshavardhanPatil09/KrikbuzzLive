@@ -184,7 +184,7 @@ function Dashboard({m,status,children}:{m:Match;status:string;children:React.Rea
   const recentOvers=Array.from(overMap.entries()).sort((a,b)=>a[0]-b[0]).slice(-4);
 
   return <>
-    <div className="context"><span>Simulated live demo</span><span>T20 / Game {m.gameNumber}</span>
+    <div className="context"><span>Simulated live demo</span><span>Match {m.gameNumber}</span>
       <span role="status" data-live={status==="Live"}>{status}</span>
       {last&&<time dateTime={last.occurredAt}>{new Date(last.occurredAt).toLocaleTimeString()}</time>}</div>
     {compact&&<div className="compact"><span>{m.teams[m.innings-1].name}</span><b>{s.runs}/{s.wickets}</b><span>{s.overs} ov</span><small>{status==="Live"?"Live":"Delayed"}</small></div>}

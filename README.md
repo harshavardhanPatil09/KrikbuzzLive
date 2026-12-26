@@ -1,6 +1,6 @@
 <div align="center">
   <img src="frontend/public/logo-light.png" alt="Krikbuzz Live logo" width="420" />
-  <p><strong>Real-time, mobile-first T20 cricket match centre built for sub-second live updates, race-free WebSocket replay, predictions, moderated fan chat, and grounded AI Q&amp;A.</strong></p>
+  <p><strong>Real-time, mobile-first cricket match centre built for sub-second live updates, race-free WebSocket replay, predictions, moderated fan chat, and grounded AI Q&amp;A.</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white" alt="Next.js 16" />
@@ -12,7 +12,7 @@
   </p>
 </div>
 
-> **Disclaimer:** Match data (`demo`) is generated continuously by an internal T20 simulator advancing every **2.5 seconds** (looping across games without ever resetting the global monotonic sequence `seq`). It does not represent real-world cricket fixtures, and predictions award virtual points only.
+> **Disclaimer:** Match data (`demo`) is generated continuously by an internal cricket simulator advancing every **2.5 seconds** (looping across games without ever resetting the global monotonic sequence `seq`). It does not represent real-world cricket fixtures, and predictions award virtual points only.
 
 ---
 
@@ -49,7 +49,7 @@
 
 ## Key Features
 
-- **Always-Live T20 Simulator:** Singleton worker under a PostgreSQL advisory lock committing deliveries, score snapshots, batting/bowling stats, outbox events, and AI jobs atomically every `2.5s`.
+- **Always-Live Match Simulator:** Singleton worker under a PostgreSQL advisory lock committing deliveries, score snapshots, batting/bowling stats, outbox events, and AI jobs atomically every `2.5s`.
 - **Sub-Second Multi-Instance Realtime:** Two FastAPI instances (`api` + `api2`) behind Nginx with Redis Pub/Sub wakeups and ordered DB reconciliation; native WebSocket `/ws?matchId=demo&since=N` replays missed deliveries in strict order before live frames.
 - **Auth & RBAC:** Argon2id password hashing, JWT Bearer authentication (`fan` / `admin` enforced server-side), signup cannot escalate roles, and admin-only `POST /api/matches/{id}/simulate`.
 - **Next-Over Predictions & Leaderboard:** Predict `0-5`, `6-10`, or `11+` runs before an over starts; locks on the first delivery (including wides/no-balls); awards `10` (exact), `3` (adjacent), or `0` (miss) points idempotently with deterministic live rankings.
