@@ -75,3 +75,37 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+// Consented Web Push wicket notifications (deduped by tag "wicket-<seq>").
+self.addEventListener("push", (event) => {
+  let payload = { title: "Wicket!", body: "A wicket fell in the live match.", seq: 0 };
+  try {
+    if (event.data) payload = { ...payload, ...event.data.json() };
+  } catch {}
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "/icon.png",
+      badge: "/icon.png",
+      tag: payload.seq ? `wicket-${payload.seq}` : "wicket-live",
+      renotify: false,
+      data: { url: "/matches/demo" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = event.notification.data?.url || "/matches/demo";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ("focus" in client) {
+          client.focus();
+          return;
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(target);
+    })
+  );
+});

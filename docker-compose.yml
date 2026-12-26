@@ -5,6 +5,9 @@ x-backend: &backend
     PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080,http://127.0.0.1:8080}
     REDIS_URL: redis://redis:6379/0
     BALL_INTERVAL_SECONDS: ${BALL_INTERVAL_SECONDS:-2.5}
+    VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+    VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+    VAPID_SUBJECT: ${VAPID_SUBJECT:-}
   depends_on:
     migrate:
       condition: service_completed_successfully

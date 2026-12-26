@@ -50,14 +50,16 @@
 ## Key Features
 
 - **Always-Live T20 Simulator:** Singleton worker under a PostgreSQL advisory lock committing deliveries, score snapshots, batting/bowling stats, outbox events, and AI jobs atomically every `2.5s`.
-- **Sub-Second Multi-Instance Realtime (G1):** Two FastAPI instances (`api` + `api2`) behind Nginx with Redis Pub/Sub wakeups and ordered DB reconciliation; native WebSocket `/ws?matchId=demo&since=N` replays missed deliveries in strict order before live frames.
+- **Sub-Second Multi-Instance Realtime:** Two FastAPI instances (`api` + `api2`) behind Nginx with Redis Pub/Sub wakeups and ordered DB reconciliation; native WebSocket `/ws?matchId=demo&since=N` replays missed deliveries in strict order before live frames.
 - **Auth & RBAC:** Argon2id password hashing, JWT Bearer authentication (`fan` / `admin` enforced server-side), signup cannot escalate roles, and admin-only `POST /api/matches/{id}/simulate`.
 - **Next-Over Predictions & Leaderboard:** Predict `0-5`, `6-10`, or `11+` runs before an over starts; locks on the first delivery (including wides/no-balls); awards `10` (exact), `3` (adjacent), or `0` (miss) points idempotently with deterministic live rankings.
 - **Moderated Fan Chat:** Atomic Redis rolling-window rate limit (**5 attempts / 10 seconds** → `429`), LLM moderation before persistence or broadcast (English, Hinglish & Marathi tested; abuse → `422`, provider outage fails closed → `503`).
 - **Grounded AI Commentary & Ask the Match:** Asynchronous commentary worker with immediate factual fallback provenance (`commentarySource: "fallback" | "ai"`). **Ask the Match** uses 8 allowlisted read-only tools over repeatable-read snapshots with prompt-injection defense and explicit refusals for unsupported questions.
-- **Verified Innings Summaries (G2):** Persisted 3-highlight innings summaries via `GET /api/matches/{id}/summary` grounded strictly in recorded deliveries.
-- **Light / Dark Stitch UI & Accessibility:** Warm daylight terracotta (`#962305`), pitch-teal (`#006A63`), broadcast cobalt (`#005283`), and cream (`#FFF8F6`) light theme plus dark stadium theme (`#1C100E`), persistent `localStorage` toggle, Space Grotesk / Geist / Geist Mono (`tabular-nums`), per-outcome delivery cards, keyboard navigation, and responsive layouts (`320–1280+px`).
-- **Bonus — Offline PWA Scorecard & Voice Ask:** Web App Manifest + Service Worker caching only static shell assets and the last public match snapshot (never auth, predictions, chat, or WebSockets), plus browser-native Web Speech API input for **Ask the Match** with transcript review before sending.
+- **Verified Innings Summaries:** Persisted 3-highlight innings summaries via `GET /api/matches/{id}/summary` grounded strictly in recorded deliveries.
+- **Responsive Light & Dark UI:** Next.js 16 + TypeScript match centre with Light and Dark modes, persistent theme toggle, Space Grotesk / Geist / Geist Mono (`tabular-nums`), per-outcome delivery cards, keyboard navigation, and responsive layouts (`320–1280+px`).
+- **Offline PWA Scorecard:** Web App Manifest + Service Worker caching only static shell assets and the last public match snapshot (never auth, predictions, chat, or WebSockets).
+- **Voice Ask the Match:** Browser-native Web Speech API input for **Ask the Match** with transcript review before sending and clean text fallback.
+- **Consented Wicket Push Alerts:** Opt-in Web Push subscription API (`/api/push/config`, `/api/matches/{id}/push/subscribe`), service worker notification handler, and per-wicket deduplication via `last_wicket_seq` (requires VAPID keys to send live notifications).
 
 ---
 
@@ -150,6 +152,9 @@ docker compose down
 | `POST /api/matches/{id}/chat` | Bearer | Moderated chat (`422` abuse, `429` >5/10s, `503` provider unavailable) |
 | `POST /api/matches/{id}/ask` | Public (quota) | Grounded match Q&A → `{answer, asOfSeq, gameNumber, tool, source}` |
 | `POST /api/matches/{id}/simulate` | Admin Bearer | Generate one delivery through the exact simulator transaction |
+| `GET /api/push/config` | Public | Report whether Web Push VAPID keys are configured and expose the public key |
+| `POST /api/matches/{id}/push/subscribe` | Public | Register a consented HTTPS/loopback push subscription |
+| `DELETE /api/matches/{id}/push/subscribe` | Public | Remove a push subscription |
 | `WS /ws?matchId=demo&since=N` | Public | Native RFC WebSocket; top-level `type: "ball"` & integer `seq`, replay before live |
 
 See [contracts/openapi.json](contracts/openapi.json) for the machine-readable HTTP specification.
@@ -185,7 +190,7 @@ node load-tests/contract.mjs http://127.0.0.1:8080
 # Single-pool 50-client native WS load & reconnect replay (61s)
 node load-tests/baseline.mjs http://127.0.0.1:8080
 
-# Dual-instance G1 test (25 clients on api1 + 25 on api2 + cross-instance reconnects)
+# Dual-instance test (25 clients on api1 + 25 on api2 + cross-instance reconnects)
 node load-tests/multi-instance.mjs http://127.0.0.1:8080
 
 # Frontend TypeScript check
@@ -217,6 +222,7 @@ Copy [.env.example](.env.example) to `.env` (gitignored):
 | `LLM_PROVIDER` / `LLM_MODEL` / `LLM_API_KEY` | empty | Primary LLM (`gemini` or `groq`). Set `LLM_TIMEOUT_SECONDS=20` for Gemini |
 | `GROQ_PROVIDER` / `GROQ_MODEL` / `GROQ_API_KEY` | empty | Optional failover provider |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | empty | Optional together; seeds admin once on initial migration (≥12 chars) |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | empty | Optional; enables consented Web Push wicket alert subscriptions |
 
 ---
 
@@ -227,9 +233,9 @@ KrikbuzzLive/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py, config.py, store.py, scoring.py, simulator.py, publisher.py
-│   │   ├── reads.py, realtime.py, accounts.py, identity.py, predictions.py, chat.py
+│   │   ├── reads.py, realtime.py, accounts.py, identity.py, predictions.py, chat.py, push.py
 │   │   └── ai/           # provider, inference, moderation, commentary, ask, match_tools, summary
-│   ├── migrations/       # Alembic v001–v005
+│   ├── migrations/       # Alembic v001–v006
 │   └── tests/            # unit, integration, phase3–6 suites
 ├── frontend/
 │   ├── app/              # Next.js 16 routes, live WS hook, Light/Dark Stitch UI
@@ -248,6 +254,6 @@ KrikbuzzLive/
 - **Simulated cricket rules:** Fixed synthetic rosters, simple bowled dismissals, no free hits, byes, leg-byes, DLS, or super overs; ties stand.
 - **Sessions:** Bearer tokens stay in memory for up to 30 minutes (refreshing signs out).
 - **AI provider latency:** External Gemini calls occasionally time out; chat moderation fails closed (`503`), and continuous commentary runs opt-in via `--profile ai`.
-- **Innings summaries (G2):** Currently return verified factual fallback highlights (`status: "verified_fallback"`).
+- **Innings summaries:** Currently return verified factual fallback highlights (`status: "verified_fallback"`).
 - **Leaderboard route:** Embedded inside the match centre rather than a standalone `/leaderboard` page.
-- **Web Push (3rd bonus):** Not yet implemented (PWA offline scorecard and Voice Ask are shipped).
+- **Web Push delivery:** Subscription persistence, opt-in UI, service worker handler, and deduplication are wired; sending live notifications requires configuring VAPID keys and a push dispatcher.

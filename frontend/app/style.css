@@ -507,6 +507,7 @@ main{padding-bottom:72px}
 #chat{order:6}
 #ask{order:7}
 .wicket{order:8;justify-content:space-between;background:var(--surface-low)}
+.push-panel{order:9}
 
 /* Interactive Hairline Wicket */
 match-wicket{width:48%;display:block;flex-shrink:0}
