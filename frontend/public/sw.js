@@ -3,7 +3,7 @@
  */
 const SHELL_CACHE = "krikbuzz-shell-v1";
 const PUBLIC_DATA_CACHE = "krikbuzz-public-score-v1";
-const SHELL_ASSETS = ["/manifest.json", "/icon.svg", "/wicket.js"];
+const SHELL_ASSETS = ["/manifest.json", "/icon.png", "/icon-mark.png", "/wicket.js"];
 const PUBLIC_API_ALLOWLIST = new Set([
   "/api/matches/demo",
   "/api/matches/demo/scorecard",

@@ -1,6 +1,5 @@
 <div align="center">
-  <img src="frontend/public/icon.svg" alt="Krikbuzz Live icon" width="64" height="64" />
-  <h1>Krikbuzz Live</h1>
+  <img src="frontend/public/logo.png" alt="Krikbuzz Live logo" width="420" />
   <p><strong>Real-time, mobile-first T20 cricket match centre built for sub-second live updates, race-free WebSocket replay, predictions, moderated fan chat, and grounded AI Q&amp;A.</strong></p>
 
   <p>

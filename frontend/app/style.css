@@ -284,12 +284,20 @@ header{
   font-weight:700;
   color:var(--on-surface);
   letter-spacing:-0.3px;
-  gap:6px;
+  gap:0;
 }
 .brand:hover{text-decoration:none;color:var(--primary)}
-.brand span{color:var(--primary)}
-.brand svg{width:28px;color:var(--secondary)}
-.brand circle{fill:var(--primary)}
+.brand-word{color:var(--on-surface)}
+.brand-live{color:var(--primary)}
+.brand-mark{width:34px;height:30px;object-fit:contain;margin-right:6px;flex:none}
+.brand-mark-dark{display:none}
+:root[data-theme="dark"] .brand-mark-light{display:none}
+:root[data-theme="dark"] .brand-mark-dark{display:block}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .brand-mark-light{display:none}
+  :root:not([data-theme="light"]) .brand-mark-dark{display:block}
+}
+.brand-waves{width:15px;height:15px;margin-left:1px;margin-top:-14px;stroke:var(--secondary);flex:none}
 .mine{color:var(--secondary)}
 .source[data-ai=true]{color:var(--tertiary)}
 .account{gap:8px;font-size:13px}

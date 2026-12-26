@@ -4,7 +4,7 @@ import {Shell} from "./session";
 export const metadata = {
   title: "Krikbuzz Live | T20 Match Centre",
   manifest: "/manifest.json",
-  icons: { icon: "/icon.svg" },
+  icons: { icon: "/icon.png", apple: "/icon.png" },
 };
 export const viewport = {
   themeColor: [

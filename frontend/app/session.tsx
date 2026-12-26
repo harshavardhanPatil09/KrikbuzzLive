@@ -52,8 +52,14 @@ export function Shell({children}:{children:ReactNode}){
     <a className="skip" href="#main">Skip to content</a>
     <header><div className="shell">
       <Link href="/" className="brand" aria-label="Krikbuzz Live home">
-        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path fill="currentColor" d="M5 3h6L8 18H2zM14 3h6l-3 15h-6zM23 3h6l-3 15h-6zM2 21h15l9 10H15z"/><circle cx="27" cy="24" r="4" fill="currentColor"/></svg>
-        Krikbuzz<span>Live</span>
+        <img src="/icon-mark.png" alt="" className="brand-mark brand-mark-light" width="32" height="29" />
+        <img src="/icon-mark-dark.png" alt="" className="brand-mark brand-mark-dark" width="32" height="29" />
+        <span className="brand-word">Krikbuzz</span><span className="brand-live">Live</span>
+        <svg className="brand-waves" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" strokeWidth="2.2" strokeLinecap="round">
+          <path d="M3 12a5 5 0 0 1 5 5"/>
+          <path d="M3 7.5a9.5 9.5 0 0 1 9.5 9.5"/>
+          <path d="M3 3a14 14 0 0 1 14 14"/>
+        </svg>
       </Link>
       <nav aria-label="Main">
         <Link href="/" aria-current={path==="/"?"page":undefined}>Home</Link>
