@@ -244,7 +244,7 @@ KrikbuzzLive/
 │   └── tests/            # unit, integration, phase3–6 suites
 ├── frontend/
 │   ├── app/              # Next.js 16 routes (/leaderboard, /matches/demo, etc.), live WS hook, Light/Dark UI
-│   └── public/           # manifest.json, sw.js, icon.png, icon-mark*.png, logo*.png, news-*.svg
+│   └── public/           # manifest.json, sw.js, icon.png, icon-mark*.png, logo-light.png, news-report.svg
 ├── contracts/openapi.json
 ├── docs/screenshots/     # UI screenshots embedded above
 ├── infrastructure/       # nginx.conf (api_pool + /_api1, /_api2) & verify*.ps1
