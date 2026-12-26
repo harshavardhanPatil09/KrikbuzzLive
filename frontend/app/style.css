@@ -276,7 +276,7 @@ header{
   border-bottom:1px solid var(--outline-variant);
 }
 .shell,main,.notice{max-width:var(--width);padding-inline:16px;margin:auto}
-.shell,nav,.account,.brand,.context,.title,.rates,.duel,.recent,.team,.matchtitle,.actions,.password,.wicket{display:flex;align-items:center}
+.shell,nav,.account,.brand,.context,.title,.rates,.duel,.recent,.team,.matchtitle,.actions,.password{display:flex;align-items:center}
 .shell{min-height:60px;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-block:8px 0}
 .brand{
   font-family:var(--font-display);
@@ -506,12 +506,81 @@ main{padding-bottom:72px}
 .ranks{order:5}
 #chat{order:6}
 #ask{order:7}
-.wicket{order:8;justify-content:space-between;background:var(--surface-low)}
-.push-panel{order:9}
-
-/* Interactive Hairline Wicket */
-match-wicket{width:48%;display:block;flex-shrink:0}
-match-wicket svg{display:block;width:100%;height:auto}
+.push-panel{order:10}
+.highlights-panel{order:8}
+.pulse-panel{order:9}
+.highlights-list{
+  list-style:none;
+  margin:12px 0 0;
+  padding:0;
+  display:grid;
+  gap:8px;
+}
+.highlights-list li{
+  font-size:13px;
+  line-height:19px;
+  color:var(--on-surface);
+  background:var(--surface-low);
+  border:1px solid var(--outline-variant);
+  border-left:3px solid var(--secondary);
+  border-radius:var(--r-card);
+  padding:8px 10px;
+}
+.streak-row{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  margin-bottom:12px;
+}
+.streak-row>div{
+  background:var(--surface-low);
+  border:1px solid var(--outline-variant);
+  border-radius:var(--r-card);
+  padding:8px;
+  text-align:center;
+  display:grid;
+  gap:2px;
+}
+.streak-row strong{
+  font-family:var(--font-mono);
+  font-size:20px;
+  font-weight:700;
+  color:var(--primary);
+}
+.streak-row small{font-size:11px;color:var(--on-surface-variant)}
+.streak-guest{margin-bottom:12px}
+.reactions{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+.react-btn{
+  justify-content:flex-start;
+  padding:8px 10px;
+  background:var(--surface-low);
+  border-color:var(--outline-variant);
+  gap:8px;
+  transition:transform var(--dur-state) var(--ease-state),border-color var(--dur-state) var(--ease-state),background-color var(--dur-state) var(--ease-state);
+}
+.react-btn[data-active="true"]{transform:scale(0.95);border-color:var(--primary)}
+.react-badge{
+  width:24px;
+  height:24px;
+  border-radius:var(--r-full);
+  display:inline-grid;
+  place-items:center;
+  font-family:var(--font-mono);
+  font-size:12px;
+  font-weight:700;
+  flex:none;
+}
+.react-btn[data-react="four"] .react-badge{background:var(--secondary);color:var(--on-secondary)}
+.react-btn[data-react="six"] .react-badge{background:var(--tertiary);color:var(--on-tertiary)}
+.react-btn[data-react="wicket"] .react-badge{background:var(--primary);color:var(--on-primary)}
+.react-btn[data-react="pressure"] .react-badge{background:var(--warning);color:var(--on-warning)}
+.react-name{font-size:13px;font-weight:600;color:var(--on-surface)}
+.react-count{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--on-surface-variant)}
+.react-note{display:block;margin-top:8px;color:var(--on-surface-variant)}
 
 /* Scroll containers */
 .stream,.messages,.tablebox{

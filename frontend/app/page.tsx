@@ -1,11 +1,11 @@
 "use client";
-import {createElement,useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
-import Script from "next/script";
 import {usePathname} from "next/navigation";
 import {Ball,Match,chip,useMatch} from "./live";
 import Fans from "./fans";
 import PushAlerts from "./push";
+import {FanPulse, InningsHighlights} from "./highlights";
 import {base} from "./session";
 
 type Player={name:string;balls:number;runs:number;fours:number;sixes:number;out:boolean;wickets:number};
@@ -148,9 +148,9 @@ function Dashboard({m,status,children}:{m:Match;status:string;children:React.Rea
       <nav className="jump" aria-label="Jump to panel">{[["feed","Play"],["card","Card"],["predict","Predict"],["ranks","Ranks"],["chat","Chat"],["ask","Ask"]].map(([id,name])=><a key={id} href={"#"+id}>{name}</a>)}</nav>
       <aside className="left">
         <Scorecard card={stats} error={error} retry={()=>retry(n=>n+1)}/>
+        <InningsHighlights game={m.gameNumber} currentInnings={m.innings} lastSeq={m.lastSeq}/>
+        <FanPulse game={m.gameNumber}/>
         <PushAlerts/>
-        <div className="wicket panel"><div><h2>At the crease</h2><small>Move over the stumps to lift a bail</small></div>
-          {createElement("match-wicket",{"aria-hidden":"true"})}<Script src="/wicket.js"/></div>
       </aside>
       {children}
     </div>
