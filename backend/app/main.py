@@ -11,6 +11,7 @@ from app.accounts import router as accounts
 from app.chat import router as chat
 from app.ai.ask import router as ask
 from app.push import router as push
+from app.news import router as news
 from fastapi.exceptions import RequestValidationError
 
 redis_url()
@@ -21,6 +22,7 @@ app.include_router(accounts)
 app.include_router(chat)
 app.include_router(ask)
 app.include_router(push)
+app.include_router(news)
 app.websocket("/ws")(socket)
 
 

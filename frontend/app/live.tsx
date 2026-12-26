@@ -4,11 +4,11 @@ import {ChatMessage,mergeMessages} from "./chat";
 import type {Rank, WindowInfo} from "./fans";
 import {useEffect, useState} from "react";
 
-type Score = {runs:number; wickets:number; overs:string; runRate:number; target:number|null; requiredRunRate:number|null};
+type Score = {runs:number; wickets:number; legalBalls:number; overs:string; runRate:number; target:number|null; requiredRunRate:number|null};
 type Result = {tie?:boolean; winner?:number; runs?:number; wickets?:number};
 type Frame = {predictionWindow:WindowInfo;score:Score; gameNumber:number; innings:number; status:string; result:Result|null};
 export type Ball = Frame & {seq:number; type:"ball"; over:number; ballInOver:number; batter:string; bowler:string;
-  isWicket:boolean; extraType:string|null; totalRuns:number; commentary:string; commentarySource:string; commentaryStatus?:string; occurredAt:string};
+  isLegal:boolean; isWicket:boolean; extraType:string|null; totalRuns:number; commentary:string; commentarySource:string; commentaryStatus?:string; occurredAt:string};
 export type Match = Frame & {lastSeq:number; teams:{id:string;name:string}[]; recentBalls:Ball[]};
 
 export function useMatch() {

@@ -665,6 +665,141 @@ main{padding-bottom:72px}
   min-height:40px;
 }
 
+/* Chase progress bar */
+.chase-bar{
+  padding-block:8px;
+  border-top:1px solid var(--outline-variant);
+  display:grid;
+  gap:6px;
+}
+.chase-text{font-size:13px;color:var(--on-surface)}
+.chase-text b{color:var(--primary);font-family:var(--font-mono)}
+.chase-track{
+  height:6px;
+  width:100%;
+  background:var(--surface-mid);
+  border-radius:var(--r-full);
+  overflow:hidden;
+}
+.chase-track span{
+  display:block;
+  height:100%;
+  background:var(--secondary);
+  border-radius:var(--r-full);
+}
+
+/* Recent overs strip */
+.recent-overs{
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  padding-top:8px;
+  margin-top:8px;
+  border-top:1px solid var(--outline-variant);
+  scrollbar-width:thin;
+}
+.ov-pill{
+  flex:none;
+  font-family:var(--font-mono);
+  font-size:11px;
+  color:var(--on-surface-variant);
+  background:var(--surface-low);
+  border:1px solid var(--outline-variant);
+  border-radius:var(--r-sm);
+  padding:3px 8px;
+  white-space:nowrap;
+}
+.ov-pill b{color:var(--on-surface);margin-right:4px}
+.ov-pill em{font-style:normal;color:var(--secondary);font-weight:600}
+
+/* Over-end summary banners inside Ball-by-Ball */
+.feed-item{display:grid;gap:8px}
+.over-summary{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px 12px;
+  padding:8px 12px;
+  background:var(--surface-mid);
+  border:1px solid var(--outline-variant);
+  border-left:3px solid var(--primary);
+  border-radius:var(--r-card);
+  font-family:var(--font-mono);
+  font-size:12px;
+  color:var(--on-surface-variant);
+}
+.over-summary strong{color:var(--primary)}
+
+/* Fall of wickets & partnership strip */
+.fow-strip{
+  display:grid;
+  gap:4px;
+  margin-top:10px;
+  padding-top:8px;
+  border-top:1px solid var(--outline-variant);
+}
+.fow-strip strong{color:var(--on-surface)}
+
+/* Responsive dynamic cricket news cards */
+.news-section{margin-top:16px}
+.news-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+}
+@media(min-width:640px){.news-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){.news-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.news-card{
+  background:var(--surface-low);
+  border:1px solid var(--outline-variant);
+  border-top:3px solid var(--secondary);
+  border-radius:var(--r-card);
+  overflow:hidden;
+  display:grid;
+  align-content:start;
+}
+.news-img{
+  display:block;
+  width:100%;
+  aspect-ratio:16/9;
+  object-fit:cover;
+  border-bottom:1px solid var(--outline-variant);
+}
+.news-body{
+  padding:12px 14px 14px;
+  display:grid;
+  gap:6px;
+}
+.news-card[data-source="ESPNcricinfo"]{border-top-color:var(--primary)}
+.news-card[data-source="BBC Sport"]{border-top-color:var(--secondary)}
+.news-link{
+  display:grid;
+  height:100%;
+  color:inherit;
+  text-decoration:none;
+}
+.news-link:hover{text-decoration:none}
+.news-link:hover h3{color:var(--primary)}
+.news-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.news-tag{
+  font-size:11px;
+  font-weight:600;
+  color:var(--on-surface);
+  background:var(--surface-lowest);
+  border:1px solid var(--outline-variant);
+  border-radius:var(--r-sm);
+  padding:2px 6px;
+}
+.news-card h3{
+  margin:0;
+  font-family:var(--font-display);
+  font-size:15px;
+  font-weight:600;
+  line-height:20px;
+  color:var(--on-surface);
+}
+.news-card p{margin:0;font-size:13px;line-height:19px;color:var(--on-surface-variant)}
+
 /* Scroll containers */
 .stream,.messages,.tablebox{
   overflow:auto;
