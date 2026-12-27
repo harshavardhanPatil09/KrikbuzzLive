@@ -3,6 +3,12 @@
   <p><strong>Real-time, mobile-first cricket match centre built for sub-second live updates, race-free WebSocket replay, predictions, moderated fan chat, and grounded AI Q&amp;A.</strong></p>
 
   <p>
+    <a href="https://13.233.201.244.sslip.io/matches/demo"><strong>Live Demo</strong></a> ·
+    <a href="ARCHITECTURE.md"><strong>Architecture</strong></a> ·
+    <a href="contracts/openapi.json"><strong>OpenAPI Contract</strong></a>
+  </p>
+
+  <p>
     <img src="https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white" alt="Next.js 16" />
     <img src="https://img.shields.io/badge/FastAPI-Python%203.13-009688?logo=fastapi&logoColor=white" alt="FastAPI" />
     <img src="https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql&logoColor=white" alt="PostgreSQL 17" />
@@ -206,8 +212,9 @@ docker compose exec frontend npm run check
 
 | Suite | Clients | Expected / Received | Missing / Dupes / OOO | p50 / p95 / max | Reconnects |
 |---|---:|---:|---:|---:|---|
-| `baseline.mjs` (`http://127.0.0.1:8080`) | 50 | 1,200 / 1,200 (`61.03s`) | 0 / 0 / 0 | 39 / 61 / **68 ms** | 10/10 (≥4 replayed each) |
-| `multi-instance.mjs` (25 `api1` + 25 `api2`) | 50 | 650 / 650 (`32s`) | 0 / 0 / 0 | 31 / 50 / **51 ms** | 10/10 cross-instance (`api1 ↔ api2`) |
+| `baseline.mjs` (`http://127.0.0.1:8080`, local) | 50 | 1,200 / 1,200 (`61.03s`) | 0 / 0 / 0 | 39 / 61 / **68 ms** | 10/10 (≥4 replayed each) |
+| `baseline.mjs` (`https://13.233.201.244.sslip.io`, AWS) | 50 | 1,200 / 1,200 (`61.17s`) | 0 / 0 / 0 | 29 / 57 / **65 ms** | 10/10 (≥5 replayed each) |
+| `multi-instance.mjs` (25 `api1` + 25 `api2`, local) | 50 | 650 / 650 (`32s`) | 0 / 0 / 0 | 31 / 50 / **51 ms** | 10/10 cross-instance (`api1 ↔ api2`) |
 
 - **Backend unit tests:** 33 / 33 passed (`1.468s`).
 - **Max inter-delivery gap:** `2,508 ms` (target `< 3,000 ms`).
@@ -251,6 +258,40 @@ KrikbuzzLive/
 ├── load-tests/           # contract.mjs, baseline.mjs, multi-instance.mjs
 └── docker-compose.yml
 ```
+
+---
+
+## Test Logins
+
+No credentials or privileged accounts are hardcoded in source.
+
+- **Fan account:** Self-register in seconds at **`/signup`** (always assigned role `fan` server-side).
+- **Admin account:** Seeded exclusively via `ADMIN_EMAIL` and `ADMIN_PASSWORD` (≥12 chars) in the server's `.env` file on initial migration.
+
+---
+
+## Feature Status
+
+| Feature | Status | Notes |
+|---|---|---|
+| Auth & server-side RBAC (`fan` / `admin`) | Live | Argon2id + JWT bearer auth; admin-only `/simulate` |
+| Always-live simulator & scoring engine | Live | `2.5s` cadence, monotonic `seq`, legal-ball overs, CRR/RRR |
+| Native WebSocket fan-out & race-free replay | Live | Dual FastAPI + Redis Pub/Sub + Nginx; `max 65 ms` on AWS |
+| Next-over predictions & leaderboard | Live | Lock on first ball, `10`/`3`/`0` scoring, standalone `/leaderboard` |
+| Moderated fan chat | Live | Redis 5/10s limiter (`429`), AI moderation (`422` / `503`) |
+| Per-ball commentary | Live (opt-in AI) | Immediate factual fallback; continuous AI via `--profile ai` |
+| Grounded Ask the Match + Voice | Live | 8 read-only tools, `REPEATABLE READ`, refusals, Web Speech input |
+| Real live cricket news | Live | BBC Sport & ESPNcricinfo RSS via `/api/news` (5-min cache) |
+| Innings summaries (3 highlights) | Live (factual) | Persisted in `innings_summaries` (`verified_fallback`) |
+| Offline PWA scorecard | Live | Caches public shell & last public snapshot only |
+| Wicket push notifications | Ready (partial) | Schema, API, SW & UI wired; live sender requires `pywebpush` |
+
+---
+
+## AI Usage Log
+
+- **Runtime AI features:** Gemini (primary) with optional Groq failover for **chat moderation**, **per-ball commentary selection**, and **Ask the Match** intent/tool classification (all grounded in verified DB snapshots; zero arbitrary SQL).
+- **Development assistance:** Used AI coding assistance for scaffolding, refactoring, UI iteration, and verification scripts. All core logic, API contracts, migrations, tests, and live AWS deployment checks were reviewed and executed directly against Docker Compose and AWS EC2.
 
 ---
 
